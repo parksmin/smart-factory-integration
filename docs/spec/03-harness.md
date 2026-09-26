@@ -64,7 +64,8 @@ src/sf_integration/
   contract.py      # CONTRACT_REF, Topic 표, K-01~K-13 검사 함수(04)
   jpeg.py          # JPEG 구조 확인(04 K-09)
   probes.py        # HTTP(simulator·Operations), DB 조회, Image Storage 읽기, fake renderer 실행(5절)
-  scenarios.py     # 구간 A~E 실행과 E2E 판정(05)
+  scenarios.py     # 구간 A~D·EE.4 E2E 판정 함수(05)
+  run.py           # 검증 실행 run(4절): 준비, 구간 A~E 실행, 수집, 결과 파일 작성
   perf.py          # P-1~P-4(06 3절), 스냅숏 폴러
   report.py        # 결과 파일(7절), VALIDATION 절 생성, record
   static.py        # check-static(02 7절)
