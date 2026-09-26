@@ -1,23 +1,8 @@
-task: INT-8
-phase: execute
-base_commit: 940f750c77ba9792f2abf19e8d3e4a7898d06b2f
-started_at: '2026-09-26T22:58:30Z'
-steps:
-- do: 'README.md를 integration 안내로 교체: 목적, 필요한 것(Docker Desktop, gh auth, Python 3.12),
-    명령 표(spec 03 2절), 시연 순서 요약(spec 00 3절), 조합 갱신 절차(spec 02 4절), COMPOSITION.json·VALIDATION.md
-    설명, agent 작업 방법(AGENTS.md). 템플릿 설명 삭제'
-  check: A2
-  done: true
-- do: docs/COMPONENT.md 실행·검증 환경 절을 실제 명령과 측정 시간(INT-3B~INT-7 PR 값)으로 교체
-  check: A3
-  done: true
-- do: 'make e2e-functional을 COMPOSITION.json으로 직접 실행해 통과 확인(조율 agent 사전 허가, sf-e2e)
-    뒤 agent/config.yaml verify에 {name: e2e, run: "make e2e-functional"} 추가, validate.py
-    --remote'
-  check: A1, validate.py --remote
-  done: true
-  note: '사전 허가(조율 agent)로 make e2e-functional 직접 실행: run 20260926T230007Z pass 49/49,
-    1분 53초. 스택 종료 확인'
+task: null
+phase: null
+base_commit: null
+started_at: null
+steps: []
 attempts: {}
 evidence: {}
-next_action: agent.py verify (verify e2e가 스택을 띄운다, 사전 허가됨)
+next_action: null
