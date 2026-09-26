@@ -23,12 +23,16 @@ steps:
 - do: 조율 agent 허가 후 make candidate·make fetch(A2), make demo-up·demo-down(A3). 실패는
     로그로 원인 분리(integration 실행 정의만 고침)
   check: A2, A3
-  done: false
+  done: true
+  note: 허가 2026-09-26T22:03Z(UTC). A2 pass(fetch 6.5초), A3 pass. 첫 demo-up 22.0초(다른
+    Component가 만든 base layer 캐시로 빌드 대부분 CACHED), A3 전체 17.5초. demo-watch 4초 실행으로 Line
+    Status 수신 확인
 - do: 첫 빌드·두 번째 빌드(캐시)·up --wait 시간, docker stats --no-stream 한 번 기록(PR 본문), 스택 종료
     확인
   check: docker ps에 smart-factory 컨테이너 없음
-  done: false
+  done: true
+  note: 캐시 build 단독 5.4초. docker stats 6개 합계 약 285 MB(db 81, operations 105, simulator
+    47, mosquitto 3, pdm 32, vision 18 MB). smart-factory·sf-e2e 컨테이너 0
 attempts: {}
 evidence: {}
-next_action: 'step 4: 조율 agent의 스택 실행 허가를 받은 뒤 make candidate → A2(make fetch) → A3(make
-  demo-up·demo-down)'
+next_action: agent.py verify → finish → PR
