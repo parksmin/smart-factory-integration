@@ -11,7 +11,9 @@ steps:
     04-contract.md 1절 표(Topic·생산자·QoS·retain)와 INTERFACES Interface 목록을 대조한다. 다르면
     멈춘다
   check: A2
-  done: false
+  done: true
+  note: INTERFACES 목록 여덟 행의 Topic·생산자·QoS·retain이 spec 04 1절 표와 같다(Conveyor Control
+    retain은 'false (simulator는 retained 미적용)' 설명 포함, 값은 false)
 - do: docs/ARCHITECTURE.md 0절(contract_ref 행과 바로 아래 null 문장)과 docs/COMPONENT.md 외부
     의존 절의 contract_ref 문장을 채택 사실로 바꾼다
   check: A3
@@ -21,4 +23,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 2: 90-shared 1절로 세 문서 읽고 spec 04 1절과 대조'
+next_action: 'step 3: ARCHITECTURE 0절과 COMPONENT 외부 의존 절 갱신'
