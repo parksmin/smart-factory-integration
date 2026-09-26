@@ -126,3 +126,52 @@ def test_composition_env_lines(tmp_path):
     path = cm.write_env(valid(), tmp_path / "sub" / "composition.env")
     assert path.read_text(encoding="utf-8").splitlines() == cm.env_lines(valid())
     assert path.read_text(encoding="utf-8").endswith("\n")
+
+
+def test_candidate_from_injected_gh(tmp_path, monkeypatch):
+    calls = []
+    answers = {
+        "repos/dltndn-personal-project/smart-factory-simulator/commits/main": REVS[0],
+        "repos/dltndn-personal-project/smart-factory-pdm/commits/main": REVS[1],
+        "repos/dltndn-personal-project/smart-factory-vision-inspection/commits/main": REVS[2],
+        "repos/dltndn-personal-project/smart-factory-operations/commits/main": REVS[3],
+    }
+
+    def fake_run(args):
+        assert isinstance(args, list) and all(isinstance(a, str) for a in args)
+        calls.append(args)
+        return answers[args[2]] + "\n"
+
+    comp = cm.candidate(SHARED_CONFIG, run=fake_run)
+    assert calls == [["gh", "api", k, "--jq", ".sha"] for k in answers]
+    assert comp == valid()
+    assert cm.validate(comp, SHARED_CONFIG) == []
+
+    # 명령 진입점도 같은 형식의 파일을 쓴다
+    from sf_integration import __main__ as entry
+
+    (tmp_path / "SHARED_CONFIG.json").write_text(json.dumps(SHARED_CONFIG), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / ".work" / "composition.candidate.json"
+    args = entry.build_parser().parse_args(["candidate"])
+    assert entry.cmd_candidate(args, run=fake_run) == 0
+    assert out.read_text(encoding="utf-8") == cm.dumps(valid())
+
+
+def test_candidate_errors_are_prep_errors(tmp_path, monkeypatch):
+    with pytest.raises(cm.CompositionError):
+        cm.candidate(SHARED_CONFIG, run=lambda args: "abc1234\n")
+    with pytest.raises(cm.CompositionError):
+        cm.candidate(dict(SHARED_CONFIG, contract_ref=None), run=lambda args: REVS[0])
+
+    def failing(args):
+        raise cm.CompositionError("gh failed")
+
+    from sf_integration import __main__ as entry
+
+    (tmp_path / "SHARED_CONFIG.json").write_text(json.dumps(SHARED_CONFIG), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    args = entry.build_parser().parse_args(["candidate", "--out", "x.json"])
+    assert entry.cmd_candidate(args, run=failing) == 2
+    assert not (tmp_path / "x.json").exists()
+    assert entry.main(["no-such-command"]) == 2

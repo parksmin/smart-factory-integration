@@ -2,7 +2,7 @@
 COMPOSITION ?= COMPOSITION.json
 PY = PYTHONPATH=src .venv/bin/python
 
-.PHONY: venv test
+.PHONY: venv test candidate
 
 venv: .venv/.installed
 
@@ -12,3 +12,6 @@ venv: .venv/.installed
 
 test: venv
 	.venv/bin/python -m pytest -q
+
+candidate: venv
+	$(PY) -m sf_integration candidate

@@ -23,7 +23,7 @@ steps:
 - do: candidate(gh 실행 함수 주입, 인자 목록), __main__.py argparse(candidate [--out], 종료 코드
     0/1/2), Makefile candidate. test_candidate_from_injected_gh
   check: A2, A3
-  done: false
+  done: true
 - do: report.py에 Check dataclass만 둔다
   check: A1
   done: false
@@ -32,4 +32,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 4: __main__ candidate, Makefile candidate, test_candidate_from_injected_gh'
+next_action: 'step 5: report.py Check dataclass'
