@@ -14,14 +14,16 @@ steps:
   done: true
 - do: 조율 agent 허가 뒤 make e2e 실행(sf-e2e, 약 9분). 실패하면 draft PR과 보고 후 멈춤
   check: .work/runs/<run_id>/result.json result pass, mode full
-  done: false
+  done: true
+  note: 허가 22:48Z, make e2e 6분55초(빌드 1.9초, 캐시), run 20260926T224823Z pass 53/53, P-1
+    max 50.494 ms, P-3 max D 3.935초. 스택 종료 확인(sf-e2e 컨테이너 없음)
 - do: sf_integration record로 validation/<run_id>.json과 VALIDATION.md 첫 절 생성, 자리표시
     두 개 채움(연관 Shared Issue 없음, 실패 시 복구 없음(첫 검증 조합)) 뒤 commit
   check: A3, A6
-  done: false
+  done: true
 - do: make static, validate.py --remote 확인
   check: A1, A4
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 3: 조율 agent 허가를 받아 make e2e 실행'
+next_action: 'step 5: make static, validate.py --remote'
