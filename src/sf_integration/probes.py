@@ -109,6 +109,21 @@ def get_healthz(base=OPS_URL, **kw):
     return http_request("GET", base + "/healthz", **kw)
 
 
+READY_TIMEOUT_S = 60.0   # C-02, 01-stack.md 7절
+READY_INTERVAL_S = 0.5
+
+
+def wait_readyz(base=OPS_URL, timeout=READY_TIMEOUT_S, interval=READY_INTERVAL_S, clock=time.monotonic,
+                sleep=time.sleep, **kw):
+    """Operations `GET /readyz`를 interval 간격으로 200이 될 때까지(최대 timeout초). 마지막 HttpResult를 돌려준다."""
+    deadline = clock() + timeout
+    while True:
+        res = get_readyz(base, clock=clock, **kw)
+        if res.status == 200 or clock() >= deadline:
+            return res
+        sleep(interval)
+
+
 def get_snapshot(base=OPS_URL, **kw):
     return http_request("GET", base + "/api/snapshot", **kw)
 

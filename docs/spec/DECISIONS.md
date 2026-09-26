@@ -200,3 +200,10 @@
 - 결정: (1) 이벤트는 대상 구간(`[폴러 시작, 마지막 구간 끝]`)에 받은 것만 센다. 폴러는 마지막 구간이 끝난 뒤에도 그 이벤트가 모두 반영되거나 마지막 이벤트의 `t_rx + 10초`가 지날 때까지 계속 돈다(`perf.p3_pending`이 0이 될 때까지, INT-5B·INT-6B 실행 코드). (2) `t_seen(E)`는 `t_rx(E)` 이후에 응답을 받은 스냅숏 중 반영 조건이 처음 참인 것의 응답 시각이다(`t_seen ≥ t_rx`, `D`를 작게 잡지 않는 쪽).
 - 이유: 판정 기준(5초, `r_max` 0.5초, 10초 미반영 실패)은 그대로 두고, 폴러를 멈춘 시점 때문에 생기는 거짓 실패를 없앤다. (2)는 operations 08 4.1절 방법과 같고 보수적이다.
 - 영향: `03-harness.md` 4절, `perf.py`
+
+### D-30 `composition.env`가 없을 때의 `down -v`
+- 문맥: `compose.yaml`은 `*_REV` 변수가 없으면 해석이 실패한다(`01-stack.md` 2절). `demo-down`과 검증 실행 2단계의 `down -v`는 `.work/composition.env`가 아직 없거나 지워진 상태(새 clone, `.work/` 삭제)에서도 남은 컨테이너·볼륨을 정리해야 한다. `down`은 프로젝트 이름으로 컨테이너·볼륨을 찾고 이미지 이름을 쓰지 않는다.
+- 선택지: (a) `composition.env`가 없을 때만 네 `*_REV`를 40자리 0으로 둔 `.work/composition.placeholder.env`를 대신 넘긴다 (b) `composition.env`가 없으면 `down`을 건너뛴다 (c) 조합을 먼저 읽어 `composition.env`를 쓴 뒤 `down`
+- 결정: (a). `down` 외의 compose 명령(build, up, exec, logs, ps)은 항상 `composition.env`를 쓴다.
+- 이유: (b)는 `.work/`를 지운 뒤 남은 스택을 정리하지 못한다. (c)는 조합 인자가 없는 `demo-down`에 쓸 수 없다. 자리표시 revision은 이미지 이름에만 들어가므로 `down`의 동작에 영향이 없다.
+- 영향: `01-stack.md` 6·7절, `stack.py` `down`
