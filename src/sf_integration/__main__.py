@@ -6,7 +6,7 @@
 import argparse
 import sys
 
-from sf_integration import composition, static
+from sf_integration import composition, report, static
 
 EXIT_OK = 0
 EXIT_FAIL = 1
@@ -38,6 +38,18 @@ def cmd_check_static(args, run=static.run_process):
     return EXIT_OK
 
 
+def cmd_record(args, run=report.run_process):
+    ok, out = report.record(".", args.result_json, run=run)
+    if not ok:
+        for reason in out:
+            print("record: %s" % reason, file=sys.stderr)
+        return EXIT_FAIL
+    for path in out:
+        print("wrote %s" % path)
+    print("fill the placeholders (연관 Shared Issue, 실패 시 복구) in VALIDATION.md before make static")
+    return EXIT_OK
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="python -m sf_integration")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -46,6 +58,9 @@ def build_parser():
     p.set_defaults(func=cmd_candidate)
     p = sub.add_parser("check-static", help="정적 검사 S-1~S-5 (02-composition.md 7절)")
     p.set_defaults(func=cmd_check_static)
+    p = sub.add_parser("record", help="통과한 full 결과 파일을 validation/과 VALIDATION.md에 기록한다 (02-composition.md 5절)")
+    p.add_argument("result_json")
+    p.set_defaults(func=cmd_record)
     return parser
 
 
