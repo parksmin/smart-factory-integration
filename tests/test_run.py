@@ -38,7 +38,7 @@ class FakeOps:
             return {"busy_ports": self.busy, "ps": [
                 {"ID": "c%d" % i, "Name": "sf-e2e-%s-1" % n, "Service": n, "State": "running",
                  "Image": "%s:%s" % (n, REV)} for i, n in enumerate(run.SERVICES)],
-                    "images": {}, "infra": {}, "environment": {}, "stats": {}, "config": None,
+                    "wait_ports_released": [], "images": {}, "infra": {}, "environment": {}, "stats": {}, "config": None,
                     "save_logs": []}.get(name)
         return call
 
@@ -169,6 +169,7 @@ def test_teardown_always_runs(tmp_path):
     runner, obs, _ = make_runner(tmp_path / "a", clock, ops=ops)
     assert runner.execute() == run.EXIT_FAIL
     assert ops.calls.count("down") == 2 and ops.calls.index("write_env") < ops.calls.index("down")
+    assert ops.calls[-1] == "wait_ports_released"
     r = result_of(tmp_path / "a")
     by_id = {c["id"]: c for c in r["checks"]}
     assert not by_id["R-2"]["passed"] and "container exited" in by_id["R-2"]["detail"]

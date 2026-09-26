@@ -11,6 +11,7 @@ import os
 import re
 import socket
 import subprocess
+import time
 from pathlib import Path
 
 from sf_integration import composition
@@ -66,6 +67,28 @@ def port_in_use(port, host="127.0.0.1", timeout=1.0):
 def busy_ports(ports, host="127.0.0.1"):
     """사용 중인 포트 목록(입력 순서)."""
     return [p for p in ports if port_in_use(p, host)]
+
+
+def port_bindable(port, host="127.0.0.1"):
+    """SO_REUSEADDR 없이 bind할 수 있으면 True. 닫힌 연결의 TIME_WAIT가 남아 있으면 False(macOS 약 30초)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((host, int(port)))
+        except OSError:
+            return False
+    return True
+
+
+def wait_ports_bindable(ports, timeout=60.0, interval=1.0, clock=None, sleep=None, bindable=port_bindable):
+    """모든 포트를 bind할 수 있을 때까지 기다린다(D-31). 제한 시간 뒤에도 안 되는 포트 목록을 돌려준다."""
+    clock = clock or time.monotonic
+    sleep = sleep or time.sleep
+    deadline = clock() + timeout
+    while True:
+        left = [p for p in ports if not bindable(p)]
+        if not left or clock() >= deadline:
+            return left
+        sleep(interval)
 
 
 # ---------------------------------------------------------------- 외부 명령

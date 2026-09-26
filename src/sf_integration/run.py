@@ -77,6 +77,9 @@ class StackOps:
     def busy_ports(self):
         return stack.busy_ports([self.ports[v] for v in stack.PORT_VARS])
 
+    def wait_ports_released(self):
+        return stack.wait_ports_bindable([self.ports[v] for v in stack.PORT_VARS])
+
     def fetch(self, comp):
         stack.fetch(self.root, comp, run=self.run)
 
@@ -255,6 +258,11 @@ class Runner:
             if not self.keep:
                 try:
                     self.ops.down()
+                    # 호스트 포트의 TIME_WAIT가 풀릴 때까지: 다음 실행·다른 프로세스가 바로 bind할 수 있게(D-31)
+                    left = self.ops.wait_ports_released()
+                    if left:
+                        self.warnings.append("ports still not bindable 60 s after down -v: %s"
+                                             % ", ".join(str(p) for p in left))
                 except Exception as exc:
                     self.warnings.append("teardown down -v failed: %s" % exc)
         return self._write_result(run_dir, run_id, started, finished, aborted)

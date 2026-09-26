@@ -289,3 +289,23 @@ def test_demo_up_sequence(tmp_path, monkeypatch, capsys):
     comp["components"][0]["revision"] = "abc"
     (tmp_path / "c.json").write_text(json.dumps(comp))
     assert cli.cmd_demo_up(cli.build_parser().parse_args(["demo-up", "--composition", "c.json"]), run=run) == 2
+
+
+def test_wait_ports_bindable():
+    t = [0.0]
+    free_after = {1: 0.0, 2: 3.0}
+    left = stack.wait_ports_bindable([1, 2], timeout=10, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s),
+                                     bindable=lambda p: t[0] >= free_after[p])
+    assert left == [] and t[0] == 3.0
+    t[0] = 0.0
+    left = stack.wait_ports_bindable([1, 2], timeout=2, clock=lambda: t[0], sleep=lambda s: t.__setitem__(0, t[0] + s),
+                                     bindable=lambda p: p == 1)
+    assert left == [2] and t[0] == 2.0
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    try:
+        assert not stack.port_bindable(port)
+    finally:
+        s.close()
+    assert stack.port_bindable(port)
