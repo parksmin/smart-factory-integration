@@ -29,7 +29,8 @@ steps:
 - do: observer.py(Msg 기록, 배열 요약, lock, wait_for, on_disconnect R-7, client id, QoS
     1 구독)와 tests/test_observer.py
   check: A2 (test_observer), A4
-  done: false
+  done: true
+  note: 센서 수신 기록(파싱+요약) 한 건 약 0.6 ms(이 맥, 500회 평균)
 - do: make test, A4 명령
   check: A1, A4
   done: false
