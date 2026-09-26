@@ -13,7 +13,7 @@ steps:
 - do: src/sf_integration/__init__.py, timefmt.py(정규식, parse_ms, iso_ms, 밀리초 미만 버림)와
     tests/test_timefmt.py
   check: A2 (test_timefmt)
-  done: false
+  done: true
 - do: 'composition.py: 읽기, 형식·R-1~R-4 검증(위반마다 이유), 저장소 이름 표, composition.env 네 줄,
     JSON 쓰기 형식. tests/test_composition.py'
   check: A2 (test_composition 앞 세 개)
@@ -30,4 +30,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 2: timefmt.py와 test_timefmt.py'
+next_action: 'step 3: composition.py와 test_composition.py'
