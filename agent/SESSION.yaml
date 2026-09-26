@@ -17,7 +17,9 @@ steps:
 - do: 'composition.py: 읽기, 형식·R-1~R-4 검증(위반마다 이유), 저장소 이름 표, composition.env 네 줄,
     JSON 쓰기 형식. tests/test_composition.py'
   check: A2 (test_composition 앞 세 개)
-  done: false
+  done: true
+  note: validate.py 형식 규칙 위반은 FORMAT 이유로, R-1~R-4 위반은 규칙 ID로 시작하는 이유로 돌려준다. candidate
+    함수도 이 step에서 composition.py에 함께 썼다
 - do: candidate(gh 실행 함수 주입, 인자 목록), __main__.py argparse(candidate [--out], 종료 코드
     0/1/2), Makefile candidate. test_candidate_from_injected_gh
   check: A2, A3
@@ -30,4 +32,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 3: composition.py와 test_composition.py'
+next_action: 'step 4: __main__ candidate, Makefile candidate, test_candidate_from_injected_gh'
