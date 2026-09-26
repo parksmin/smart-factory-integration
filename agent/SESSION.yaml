@@ -17,7 +17,9 @@ steps:
 - do: __main__ fetch·build·demo-up(/readyz 200 60초, 두 주소)·demo-down·demo-watch, Makefile
     대상, make test
   check: A1, make test
-  done: false
+  done: true
+  note: /readyz 대기는 INT-5B도 쓰도록 probes.wait_readyz로 둠. composition.env가 없을 때 down용
+    자리표시 env 파일(D-30, spec 01 6절 한 줄)
 - do: 조율 agent 허가 후 make candidate·make fetch(A2), make demo-up·demo-down(A3). 실패는
     로그로 원인 분리(integration 실행 정의만 고침)
   check: A2, A3
@@ -28,4 +30,5 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 3: __main__ fetch·build·demo-* 명령과 Makefile 대상'
+next_action: 'step 4: 조율 agent의 스택 실행 허가를 받은 뒤 make candidate → A2(make fetch) → A3(make
+  demo-up·demo-down)'

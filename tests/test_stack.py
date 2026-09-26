@@ -227,3 +227,65 @@ def test_save_logs(tmp_path):
     assert [p.name for p in paths] == ["db.log", "mosquitto.log"]
     assert (tmp_path / "runs" / "db.log").read_text() == "line1\n"
     assert run.calls[0]["args"][-4:] == ["logs", "--no-color", "--timestamps", "db"]
+
+
+def test_wait_readyz_polls_until_200():
+    from sf_integration import probes
+    t = [0.0]
+    statuses = iter([503, 503, 200])
+    seen = []
+
+    def fake_get(base, clock=None, **kw):
+        seen.append(base)
+        return probes.HttpResult("GET", base + "/readyz", next(statuses), "", None, t[0], t[0])
+
+    def sleep(s):
+        t[0] += s
+
+    orig = probes.get_readyz
+    probes.get_readyz = fake_get
+    try:
+        res = probes.wait_readyz("http://x", clock=lambda: t[0], sleep=sleep)
+        assert res.status == 200 and len(seen) == 3 and t[0] == 1.0
+        statuses = iter([503] * 1000)
+        t[0] = 0.0
+        res = probes.wait_readyz("http://x", timeout=2.0, clock=lambda: t[0], sleep=sleep)
+        assert res.status == 503 and t[0] == 2.0
+    finally:
+        probes.get_readyz = orig
+
+
+def test_demo_up_sequence(tmp_path, monkeypatch, capsys):
+    from sf_integration import __main__ as cli, probes
+    monkeypatch.chdir(tmp_path)
+    shared = {"repository": "o/shared", "contract_ref": "b" * 40}
+    (tmp_path / "SHARED_CONFIG.json").write_text(json.dumps(shared))
+    comp = {"shared_contract": {"repository": "o/shared", "revision": "b" * 40},
+            "components": [{"name": n, "repository": r, "revision": REV} for n, r, _ in composition.COMPONENTS]}
+    (tmp_path / "c.json").write_text(json.dumps(comp))
+    git = FakeGit(files=("Dockerfile", "db/schema.sql"))
+
+    def run(args, **kw):
+        if args[0] == "git":
+            return git(args, **kw)
+        git.calls.append(list(args))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    ready = probes.HttpResult("GET", "u", 200, "{}", {}, 0, 0)
+    urls = []
+    rc = cli.cmd_demo_up(cli.build_parser().parse_args(["demo-up", "--composition", "c.json"]), run=run,
+                         wait_readyz=lambda base: urls.append(base) or ready)
+    assert rc == 0
+    compose = [c for c in git.calls if c[:2] == ["docker", "compose"]]
+    assert [c[c.index("-p") + 1] for c in compose] == ["smart-factory", "smart-factory"]
+    assert compose[0][-1] == "build" and compose[1][-5:] == ["up", "-d", "--wait", "--wait-timeout", "180"]
+    assert urls == ["http://127.0.0.1:8080"]
+    out = capsys.readouterr().out
+    assert "http://localhost:8000" in out and "http://localhost:8080" in out
+    # /readyz가 200이 아니면 실패(1), 잘못된 조합은 준비 오류(2)
+    bad = probes.HttpResult("GET", "u", 503, "not ready", None, 0, 0)
+    assert cli.cmd_demo_up(cli.build_parser().parse_args(["demo-up", "--composition", "c.json"]), run=run,
+                           wait_readyz=lambda base: bad) == 1
+    comp["components"][0]["revision"] = "abc"
+    (tmp_path / "c.json").write_text(json.dumps(comp))
+    assert cli.cmd_demo_up(cli.build_parser().parse_args(["demo-up", "--composition", "c.json"]), run=run) == 2

@@ -146,7 +146,7 @@ DDL 적용이 실패하면(`db` 컨테이너 종료, `/readyz`가 60초 안에 2
 
 - 검증 도구는 자기 프로젝트(`sf-e2e`)를 `down -v`로 정리한 뒤 세 포트가 비어 있는지(`127.0.0.1`에 TCP 연결이 거부되는지) 확인하고, 쓰이고 있으면 무엇도 띄우지 않고 실패한다.
 - 시연과 검증을 동시에 띄우지 않는다(맥 자원). 검증 도구는 `sf-e2e` 프로젝트만 정리하고 `smart-factory` 프로젝트는 건드리지 않는다.
-- compose 명령은 항상 `docker compose --project-directory <저장소 루트> -f compose.yaml -p <프로젝트> [--env-file .env] --env-file .work/composition.env …` 형식으로 도구가 만든다(`.env`가 있을 때만 앞에 넣는다). 포트 변수는 프로세스 환경으로 주며 env 파일보다 우선한다.
+- compose 명령은 항상 `docker compose --project-directory <저장소 루트> -f compose.yaml -p <프로젝트> [--env-file .env] --env-file .work/composition.env …` 형식으로 도구가 만든다(`.env`가 있을 때만 앞에 넣는다). 포트 변수는 프로세스 환경으로 주며 env 파일보다 우선한다. 예외: `.work/composition.env`가 없을 때의 `down -v`는 네 `*_REV`를 40자리 0으로 둔 `.work/composition.placeholder.env`를 대신 넘긴다(`DECISIONS.md` D-30).
 
 ## 7. 시연 스택
 
