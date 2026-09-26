@@ -24,7 +24,7 @@
 | `run --mode functional\|full [--composition PATH] [--keep]` | 4절 검증 실행. `--keep`이면 끝나도 스택을 내리지 않는다(디버깅용, 판정에는 영향 없음) |
 | `record RESULT_JSON` | `02-composition.md` 5절 |
 | `check-static` | `02-composition.md` 7절 |
-| `demo-up [--composition PATH]`, `demo-down` | `01-stack.md` 7절 |
+| `demo-up [--composition PATH]`, `demo-down`, `demo-watch` | `01-stack.md` 7절. 모든 compose 호출은 `stack.py`의 명령 생성기(`01-stack.md` 6절 형식)를 쓴다 |
 
 저장소 루트 `Makefile`(macOS 기본 GNU Make 3.81, 레시피는 탭, 모든 대상 `.PHONY`). `COMPOSITION ?= COMPOSITION.json`, `PY = PYTHONPATH=src .venv/bin/python`.
 
@@ -38,7 +38,7 @@
 | `e2e-functional` | `venv` 후 `$(PY) -m sf_integration run --mode functional --composition $(COMPOSITION)` |
 | `e2e` | `venv` 후 `$(PY) -m sf_integration run --mode full --composition $(COMPOSITION)` |
 | `demo-up`, `demo-down` | `venv` 후 `$(PY) -m sf_integration demo-up --composition $(COMPOSITION)` / `demo-down` |
-| `demo-watch` | `01-stack.md` 7절의 `mosquitto_sub` 명령 |
+| `demo-watch` | `venv` 후 `$(PY) -m sf_integration demo-watch` |
 
 의존 파일(직접 의존만 `==` 고정, `DECISIONS.md` D-06):
 
@@ -82,7 +82,7 @@ tests/
 | 순서 | 단계 | 제한·판정 |
 |---|---|---|
 | 1 | `run_id` = 시작 UTC `YYYYMMDDTHHMMSSZ`. `.work/runs/<run_id>/` 생성. 조합 읽기·검증(R-1~R-3) | 실패면 종료 코드 2 |
-| 2 | 포트 21883·28000·28080이 비었는지 확인. `sf-e2e` 프로젝트 `down -v`(이전 실행 잔여 정리) | 포트 사용 중이면 종료 코드 2 |
+| 2 | 먼저 `sf-e2e` 프로젝트 `down -v`(이전 실행이나 `--keep`의 잔여 정리), 그다음 포트 21883·28000·28080이 비었는지 확인 | 포트 사용 중이면(다른 프로세스) 종료 코드 2 |
 | 3 | fetch, build. 빌드 시간은 기록만 한다 | 실패면 R-1 실패 |
 | 4 | `up -d --wait --wait-timeout 180` | 180초 초과·컨테이너 종료면 R-2 실패(C-02) |
 | 5 | 관찰기 연결, `factory/#` 구독 SUBACK | 10초 |

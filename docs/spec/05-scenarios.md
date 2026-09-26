@@ -32,7 +32,7 @@ Fault Level 0에서 20초 동안 관찰한다(준비 단계에서 이미 0이다
 | E1.1 | 구간 동안 Sensor Vibration 190~210개, 관찰기 기준 `seq` 공백 합계 2 이하 | 20초 |
 | E1.2 | 구간 동안 PR 38~42개, 모두 `state == NORMAL`. 각 PR의 `timestamp − window_start`가 1,000 ± 2 ms, 이웃한 PR의 `timestamp` 차가 500 ± 2 ms | 20초 |
 | E1.3 | 구간 동안 PdM Spectrum 18~22개 | 20초 |
-| E1.4 | DB `sensor_chunk`: 구간에서 받은 모든 Sensor Vibration에 대해 같은 (`sensor_id`, `timestamp`) 행이 있고 `seq`가 같으며 `fault_level == 0`(Line Status as-of join, Shared INTERFACES Sensor Vibration) | 구간 끝 + 5초 |
+| E1.4 | DB `sensor_chunk`: 구간 시간 범위의 행이 190개 이상이고, 관찰기도 받은 chunk와 겹치는 행은 `seq`가 같으며, 모든 행의 `fault_level == 0`(Line Status as-of join, Shared INTERFACES Sensor Vibration). 관찰기와 Operations는 서로 다른 QoS 0 구독자라 수신 집합이 다를 수 있으므로 집합 일치는 요구하지 않고, 관찰기만 받은 chunk 수와 DB에만 있는 행 수를 `measured`에 둔다 | 구간 끝 + 5초 |
 | E1.5 | DB `equipment_state`: 구간의 모든 PR에 대해 같은 (`sensor_id`, `timestamp`) 행이 있고 `state`·`health_index`가 같으며 `anomaly_score` 차가 1e-9 이하 | 구간 끝 + 5초 |
 
 - Dashboard 반영은 P-3이 모든 구간에서 잰다(`06-verification.md` 3절).
@@ -45,7 +45,7 @@ Fault Level 0에서 20초 동안 관찰한다(준비 단계에서 이미 0이다
 | E2.1 | `PUT /api/fault-level {"value": 6}`이 200이고, 그 뒤 LS `fault_level == 6`을 받는다(이 LS를 `LS6`) | 2초 |
 | E2.2 | `LS6` 뒤 fake renderer `--count 20 --timeout 90`이 종료 코드 0, `product_ids` 20개 | 90초 |
 | E2.3 | 20개 `product_id` 각각의 Product Created를 받았고, 구간 동안 그 밖의 Product Created는 없다 | fake renderer 종료 + 2초 |
-| E2.4 | 실행 전체에서 받은 모든 Product Created에 대해 같은 `product_id`의 Vision Result를 `t(Product Created)` 뒤 2초 안에 받는다(vision C-07 상한과 같다). 구간 B의 지연 p50·max를 `measured`에 둔다 | 2초 |
+| E2.4 | 실행 전체에서 받은 모든 Product Created에 대해 같은 `product_id`의 Vision Result를 받고 `t(Vision Result) ≤ t(Product Created) + 2초`다(vision C-07 상한과 같다). 짝짓기는 `product_id`로 하고 수신 순서는 보지 않는다(Topic 사이 순서 비보장. Vision Result가 먼저 와도 통과, 지연은 0으로 센다). 구간 B의 지연 p50·max를 `measured`에 둔다 | 2초 |
 | E2.5 | 구간 B의 각 Vision Result `defect`·`defect_type`이 `ground_truth/products.jsonl`의 같은 `product_id` 줄 값과 같다(pass-through, Shared INTERFACES Vision Result). `defect: true` 개수를 `measured`에 둔다(0개여도 실패가 아니다) | 구간 끝 + 2초 |
 | E2.6 | DB `product`·`inspection`: 20개 각각 행이 하나씩 있고, `inspection`의 `timestamp`·`image_path`·`defect`·`defect_type`이 Vision Result와 같고 `confidence`·`bbox`가 null, `judgement_source == 'PASS_THROUGH'`. `health_index_at_time`이 null이 아니고, `pdm_timestamp_at_time`이 `[timestamp − 5초, timestamp]` 안이며, 그 시각의 PR(관찰기가 받은 것)의 `health_index`와 같다(operations 04 1절 결합 규칙) | 구간 끝 + 5초 |
 | E2.7 | `WARNING` Alarm: `LS6` 뒤 처음 받은 `state ∈ {WARNING, CRITICAL}`인 PR을 `W`라 할 때 `W.state == WARNING`이다. `W.ts`와 같은 `timestamp`, `severity == WARNING`, `previous_state`가 `W` 직전 PR(같은 센서, `timestamp` 순)의 `state`인 Alarm Event를 `t(W)` 뒤 2초 안에 받는다. 구간 B의 Alarm Event는 이것 하나뿐이고 `CRITICAL` PR은 없다 | `LS6` 뒤 5초 안에 `W`, 그 뒤 2초 |
@@ -76,7 +76,7 @@ Fault Level 0에서 20초 동안 관찰한다(준비 단계에서 이미 0이다
 | E3.8 | `PUT /api/fault-level {"value": 0}` 200과 LS `fault_level == 0`, 이어서 `POST /api/conveyor {"command":"START"}`가 202이고 응답 `command_id`(`T`)가 있다 | 각 2초 |
 | E3.9 | `command_id == T`, `command == START`, `reason == OPERATOR_START`인 Conveyor Control을 받는다 | POST 응답 + 2초 |
 | E3.10 | `last_command.command_id == T`, `result == APPLIED`, `conveyor == RUNNING`인 LS(`LSr`)를 받는다 | E3.9 메시지 + 2초 |
-| E3.11 | `t(LSr)` 뒤 처음 받은 PR이 `timestamp ≥ LSr.ts + 900 ms`, `window_start ≥ LSr.ts − 100 ms`, `state == NORMAL`이다(재가동 뒤 첫 결과는 재가동 chunk + 1초, 재가동 chunk `timestamp`는 LS보다 수 ms 이를 수 있다. PdM A-03) | `t(LSr)` + 5초 |
+| E3.11 | `t(LSr)` 뒤 받은 PR 중 `window_start ≥ LSr.ts − 100 ms`인 첫 PR(재가동 뒤 윈도우)이 있고 `timestamp ≥ LSr.ts + 900 ms`, `state == NORMAL`이다. 그보다 이른 `window_start`의 PR이 `t(LSr)` 뒤 늦게 도착하면 실패가 아니라 `warnings`에 적는다(E3.12가 정지 구간 윈도우를 따로 본다)(재가동 뒤 첫 결과는 재가동 chunk + 1초, 재가동 chunk `timestamp`는 LS보다 수 ms 이를 수 있다. PdM A-03) | `t(LSr)` + 5초 |
 | E3.12 | 구간 D에 Alarm Event가 없고, `window_start`가 `[LSs.ts, LSr.ts − 100 ms]`에 드는 PR이 실행 전체에 없다 | 구간 끝 |
 | E3.13 | DB `control`: `command_id = T` 행이 `origin = 'operations'`, `command = 'START'`, `reason = 'OPERATOR_START'`, `result = 'APPLIED'` | 5초 |
 
@@ -85,6 +85,6 @@ Fault Level 0에서 20초 동안 관찰한다(준비 단계에서 이미 0이다
 - 시작 시각을 `t_E0`로 둔다(구간 D 판정이 끝난 직후, Fault Level 0, `RUNNING`).
 - `t_E0`에 fake renderer `--count 150 --timeout 330`을 백그라운드로 시작한다(제품 2초마다, 약 300초).
 - `t_E0 + 100초`에 `PUT {"value": 3}`, `t_E0 + 200초`에 `PUT {"value": 6}`. 각 PUT 뒤 LS 반영 2초(E2.1과 같은 방식, 검사 ID `EE.1`, `EE.2`).
-- `t_E0 + 300초`에 구간을 끝내고 fake renderer 종료를 기다린다: 종료 코드 0, `product_ids` 150개(`EE.3`, 제한 `t_E0 + 330초`).
+- 측정 구간과 흐름 구간을 나눈다. **측정 구간**은 `[t_E0, t_E0 + 300초]`이고 P-1 개수(`06-verification.md` 3.1절)만 이 구간으로 센다. **흐름 구간**은 `t_E0`부터 fake renderer 종료까지다: 종료 코드 0, `product_ids` 150개(`EE.3`, 제한 `t_E0 + 330초`). 마지막 제품과 그 Vision Result가 300초 뒤에 와도 된다(E2.4는 그대로 적용). 구간 E는 흐름 구간이 끝난 뒤(늦어도 `t_E0 + 332초`) 닫는다.
 - 구간 E의 흐름은 K 검사와 E2.4가 계속 판정한다. `CRITICAL`이 나오면 안 된다(`EE.4`: 구간 E에 `CRITICAL` PR과 Conveyor Control이 없다. Interlock이 걸리면 성능 구간 윈도우가 끊기기 때문이다).
 - 구간 E에서 쓰는 성능 판정(P-1 개수, P-3, P-4)은 `06-verification.md` 3절.

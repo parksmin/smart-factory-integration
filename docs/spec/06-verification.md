@@ -51,7 +51,7 @@ Vision `mAP@0.5`, Vision `20 FPS`는 현재 범위 제외다(Shared 4.3). 아래
 
 ### 3.3 P-3 Dashboard 5초 이내 갱신
 
-operations 08 4.1절 방법을 시스템 스택에 그대로 쓴다(operations A-10).
+operations 08 4.1절 방법을 시스템 스택에 그대로 쓴다(operations A-10). 자동으로 재는 것은 "스냅숏 API 반영 시간 + polling 간격 + 응답 시간"이고 브라우저 렌더링은 예산 `R`로 더한다. 따라서 화면 기준 5초의 판정은 P-3 자동 통과와 사람 확인 M-07(렌더링 200 ms 미만)을 **함께** 만족할 때다. `VALIDATION.md`에는 P-3을 "API 반영 + 렌더링 예산"으로 적는다.
 
 - 관찰기가 이벤트 E를 받은 시각 `t_rx(E)`(단조 시각)를 기록한다.
 - 스냅숏 폴러가 `GET http://127.0.0.1:28080/api/snapshot`을 0.2초 간격(요청 시작 기준, 이전 요청이 끝난 뒤)으로 부르고, 응답 시간 `r`(요청 시작 → 본문 수신 끝)을 모두 기록한다. 응답을 받은 시각에 E의 반영 조건이 처음 참이 된 시각을 `t_seen(E)`로 둔다.
@@ -65,7 +65,7 @@ operations 08 4.1절 방법을 시스템 스택에 그대로 쓴다(operations A
 | PdM Result | `pdm.timestamp ≥ E.timestamp` |
 | PdM Spectrum | `spectrum.timestamp ≥ E.timestamp` |
 | Sensor Vibration | `vibration.timestamp ≥ E.timestamp` |
-| Vision Result | `inspections`에 `E.product_id`가 있다 |
+| Vision Result | `inspections`에 `E.product_id`가 있고 `production.inspected`가 E를 받기 직전 스냅숏의 값보다 크다(operations 08 4.1절) |
 | Alarm Event | `alarms`에 `E.alarm_id`가 있다 |
 | LS 중 `last_command.command_id`가 새로 나타나고 `result`가 있는 것 | `controls`에 같은 `command_id`가 있고 `result`가 null이 아니다 |
 
@@ -114,6 +114,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -132,12 +134,12 @@ jobs:
 |---|---|---|
 | M-01 | 준비 | `make demo-up`이 두 주소를 출력하고 두 화면이 5초 안에 뜬다 |
 | M-02 | 0:00 흐름 | simulator에서 칩이 2초마다 투입·캡처된다. Dashboard가 `RUNNING`·`NORMAL`, 진동·FFT Spectrum이 매초 움직이고 최근 검사가 늘어난다 |
-| M-03 | Fault Level 3 | 1~2초 뒤 `CAUTION`(`NORMAL`과 섞여도 통과), Alarm 없음 |
-| M-04 | Fault Level 6 | 1~2초 뒤 `WARNING`, Alarm History `WARNING` 1건. 약 13초 뒤부터 결함 칩이 simulator 썸네일과 Dashboard 검사 결과에 보이고, 2:30 전에 상관관계 칸에 계수가 나온다 |
-| M-05 | Fault Level 9 | 2초 안에 `CRITICAL` Alarm, simulator 칩·롤러 정지, Dashboard `STOPPED`, Control History `INTERLOCK_CRITICAL`·`APPLIED`, 곧 PdM 칸이 "마지막 판정"과 "라인 정지 중" |
-| M-06 | 재가동 | Fault Level 0 뒤 Dashboard `START` → 확인 창 → 확인 → `OPERATOR_START`·`APPLIED`, simulator 재가동, 2초 안팎에 `NORMAL` |
+| M-03 | Fault Level 3 | 5초 안에 `CAUTION`(`NORMAL`과 섞여도 통과), Alarm 없음 |
+| M-04 | Fault Level 6 | 5초 안에 `WARNING`과 Alarm History `WARNING` 1건. 약 13초 뒤부터 결함 칩이 simulator 썸네일과 Dashboard 검사 결과에 보이고, 2:30 전에 상관관계 칸에 계수가 나온다 |
+| M-05 | Fault Level 9 | 슬라이더를 바꾼 뒤 약 3초 안에 simulator 칩·롤러가 멈추고(PdM 반응 1~1.6초 + Interlock), 5초 안에 Dashboard에 `STOPPED`, `CRITICAL` Alarm, Control History `INTERLOCK_CRITICAL`·`APPLIED`가 보인다(DB 요약 2초·polling 1초 주기라 화면은 Broker 이벤트보다 늦다). 곧 PdM 칸이 "마지막 판정"과 "라인 정지 중" |
+| M-06 | 재가동 | Fault Level 0 뒤 Dashboard `START` → 확인 창 → 확인 → `OPERATOR_START`·`APPLIED`, simulator 재가동, 5초 안에 `NORMAL` |
 | M-07 | 렌더링 시간 | 시연 동안 `?debug=1` 상단의 렌더링 시간이 200 ms 미만(P-3 `R`) |
-| M-08 | 시간과 정리 | 시나리오가 5분 안에 끝나고, `make demo-watch`에 Line Status·Alarm·Control 메시지가 보였으며, `make demo-down` 뒤 `docker compose -p smart-factory ps`가 비어 있다 |
+| M-08 | 시간과 정리 | 시나리오가 5분 안에 끝나고, `make demo-watch`에 Line Status·Alarm·Control 메시지가 보였으며, `make demo-down` 뒤 `docker ps -aq --filter label=com.docker.compose.project=smart-factory`의 출력이 비어 있다 |
 
 ## 7. PLAN 반영 규칙
 
@@ -149,5 +151,6 @@ jobs:
   - INT-7: `{type: command, run: "make static"}`(S-5가 통과한 `full` 결과 파일과 조합의 일치를 확인), `{type: artifact, path: COMPOSITION.json}`, `{type: artifact, path: VALIDATION.md}`. `make e2e`는 task 안에서 실행해 `record`의 입력을 만든다(9분이라 acceptance 명령으로 다시 돌리지 않는다)
   - INT-8: `{type: command, run: "make e2e-functional"}`, `{type: command, run: "! grep -q '모든 task는 회고' README.md"}`
 - 사람 task는 M4에 `owner: human`으로 하나 두고 acceptance는 `{type: manual, how: "docs/spec/06-verification.md 6절 M-01~M-08"}`다. 이 task만 manual을 쓴다.
+- HUM-1 완료 기록(`agent.py`는 사람 task를 시작하지 않으므로 factory-simulator HUM-1·HUM-2 선례, simulator D-45·조율 C-18과 같은 방식): 책임자가 채팅으로 결과를 알리면 조율 agent의 요청을 받은 agent가 (1) `docs/reviews/HUM-1.md`에 확인 일시, 기준 main commit, 항목별 결과·메모, 원 보고 문장을 적고 (2) `agent/tasks/HUM-1.yaml`에 `status: done`, `commit`(확인 기준 main), `finished_at`, `checks`(M01~M08: pass)를 적어 PR 하나로 올린다. 실패 항목이 있으면 `status`를 done으로 두지 않고 수정 task를 추가한다. `python3 agent/core/tools/validate.py --remote`를 통과시킨다.
 - 사람 task나 검증 실행에서 다른 Component의 결함이 나오면 integration을 고치지 않는다. 재현 근거를 남기고 조율 agent에 알린다(Shared MESSAGE는 요청이 있을 때, `02-composition.md` 4절).
 - PR merge는 조율 agent가 CI 통과와 `finish` 통과 뒤에 한다(`DECISIONS.md` D-01).

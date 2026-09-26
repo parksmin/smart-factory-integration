@@ -81,7 +81,7 @@ make e2e-functional COMPOSITION=.work/composition.candidate.json
 
 `python -m sf_integration record <result.json>`:
 
-1. 입력 결과 파일의 `composition`이 현재 `COMPOSITION.json` 내용과 같고, `mode`가 `full`, `result`가 `pass`, `integration_dirty`가 false, `contract_ref`가 `CONTRACT_REF`와 같은지 확인한다. 아니면 종료 코드 1로 아무것도 쓰지 않는다.
+1. 입력 결과 파일의 `composition`이 현재 `COMPOSITION.json` 내용과 같고, `mode`가 `full`, `result`가 `pass`, `integration_dirty`가 false, `contract_ref`가 `CONTRACT_REF`와 같고, 결과의 `integration_commit` 이후 판정에 영향을 주는 파일이 바뀌지 않았는지(`git diff --quiet <integration_commit> HEAD -- src compose.yaml docker Makefile requirements.txt requirements-dev.txt pyproject.toml`과 작업 트리의 같은 경로 변경 없음) 확인한다. 아니면 종료 코드 1로 아무것도 쓰지 않는다.
 2. 파일을 `validation/<run_id>.json`으로 복사한다(내용 그대로).
 3. `VALIDATION.md`의 `# 검증 기록` 제목 바로 아래(최신이 위)에 아래 절을 넣는다.
 
@@ -118,8 +118,8 @@ make e2e-functional COMPOSITION=.work/composition.candidate.json
 |---|---|
 | S-1 | `SHARED_CONFIG.json` `contract_ref`가 전체 SHA이고 `CONTRACT_REF`와 같다 |
 | S-2 | 임시 env 파일(`COMPOSITION.json`이 있으면 그 revision, 없으면 `0`×40 네 개)로 `docker compose -f compose.yaml --env-file <임시> config --format json`이 성공한다 |
-| S-3 | S-2의 JSON에서 K-12(`04-contract.md`)의 정적 조건: `DATABASE_URL`·`POSTGRES_*` 변수는 `factory-operations`·`db`에만 있다. `image-storage` 볼륨을 쓰기로 마운트하는 서비스는 `factory-simulator`뿐이고 나머지는 `read_only: true`다. `image-storage`는 named volume이고 bind mount가 아니다. 모든 `ports`의 `host_ip`가 `127.0.0.1`이다. 1절 표의 서비스 여섯 개가 있다 |
+| S-3 | S-2의 JSON에서 K-12(`04-contract.md`)의 정적 조건: 서비스별 환경 변수 이름이 정확히 `01-stack.md` 1절 표와 같다(`db`: `POSTGRES_USER`·`POSTGRES_PASSWORD`·`POSTGRES_DB`, `factory-operations`: `MQTT_URL`·`DATABASE_URL`·`IMAGE_ROOT`, `factory-simulator`·`vision-inspection`: `MQTT_URL`·`IMAGE_ROOT`, `predictive-maintenance`: `MQTT_URL`, `mosquitto`: 없음). 그래서 DB 연결 정보는 Operations에만 있다. `image-storage` 볼륨을 쓰기로 마운트하는 서비스는 `factory-simulator`뿐이고 나머지는 `read_only: true`다. `image-storage`는 named volume이고 bind mount가 아니다. 모든 `ports`의 `host_ip`가 `127.0.0.1`이다. 1절 표의 서비스 여섯 개가 있다 |
 | S-4 | `COMPOSITION.json`이 있으면: 1절 R-1~R-3 |
-| S-5 | `COMPOSITION.json`이 있으면: `validation/*.json` 중 `composition`이 `COMPOSITION.json` 내용과 같고 `mode == "full"`, `result == "pass"`, `contract_ref == CONTRACT_REF`인 파일이 있고, `VALIDATION.md` 첫 `##` 절이 그 `run_id`이며 자리표시(`<`로 시작하는 값)가 없다 |
+| S-5 | `COMPOSITION.json`이 있으면(CI는 `fetch-depth: 0`으로 checkout해 `integration_commit`을 읽을 수 있다): `validation/*.json` 중 `composition`이 `COMPOSITION.json` 내용과 같고 `mode == "full"`, `result == "pass"`, `contract_ref == CONTRACT_REF`이며 그 `integration_commit` 이후 5절 1번의 경로가 바뀌지 않은 파일이 있고, `VALIDATION.md` 첫 `##` 절이 그 `run_id`이며 자리표시(`<`로 시작하는 값)가 없다 |
 
 CI(`.github/workflows/integration-static.yml`, `06-verification.md` 5절)가 모든 PR과 main push에서 `make test`, `make static`을 실행한다. 조합 기동·E2E는 CI에서 하지 않는다(다른 private 저장소를 checkout할 수 없다, `DECISIONS.md` D-19).

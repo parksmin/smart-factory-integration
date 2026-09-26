@@ -21,7 +21,7 @@ integration은 Runtime Component가 아니다(Shared ARCHITECTURE 19.1). 이 저
 | C-02 | `make e2e-functional`이 `COMPOSITION.json`의 commit으로 checkout·빌드한 이미지로 스택을 띄우고, `docker compose up --wait`가 180초 안에 끝나며 그 뒤 60초 안에 Operations `/readyz`가 200이다 | 자동, `03-harness.md` 4절 |
 | C-03 | 같은 실행에서 계약 검사 K-01~K-13이 모두 통과한다 | 자동, `04-contract.md` |
 | C-04 | 같은 실행에서 E2E-1(센서 흐름)·E2E-2(검사 흐름)·E2E-3(Interlock·Alarm·재가동)의 모든 단계가 제한 시간 안에 통과한다 | 자동, `05-scenarios.md` |
-| C-05 | `make e2e`(성능 구간 300초 포함)에서 P-1(PdM 추론 100 ms, 최댓값 기준)·P-2(PdM 이진 F1 ≥ 0.80 수집)·P-3(Dashboard 5초, 최댓값 기준)이 통과하고 P-4 참고값이 기록된다 | 자동, `06-verification.md` 3절 |
+| C-05 | `make e2e`(성능 구간 300초 포함)에서 P-1(PdM 추론 100 ms, 최댓값 기준)·P-2(PdM 이진 F1 ≥ 0.80 수집)·P-3(Dashboard 5초, 최댓값 기준. 렌더링 예산 `R`은 C-08의 M-07이 확인)이 통과하고 P-4 참고값이 기록된다 | 자동, `06-verification.md` 3절 |
 | C-06 | `SHARED_CONFIG.json` `contract_ref`가 여덟 Interface가 모두 확정된 Shared commit `cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8`(조율 C-20, Shared PR #7 merge)이고, 계약 검사 코드의 기준 commit 표기가 같다 | 자동, `02-composition.md` 6절 |
 | C-07 | main의 `COMPOSITION.json`이 C-06의 계약 commit과 네 Component commit을 담고, 같은 조합으로 C-05를 통과한 `validation/<run_id>.json`(`result: "pass"`)과 `VALIDATION.md` 행이 함께 있으며 `validate.py --remote`와 `make static`이 통과한다 | 자동, `02-composition.md` 4·5절 |
 | C-08 | 시스템 5분 시연(3절)을 사람이 끝까지 진행하고 `06-verification.md` 6절 확인 항목을 통과시켰다 | 사람 task |

@@ -92,7 +92,7 @@ factory-simulator에 바라는 변경은 없다(조율 C-00, C-15).
 - 시스템 실행 정의(`01-stack.md`): 서비스 이름 `mosquitto`, `db`, `factory-simulator`, `predictive-maintenance`, `vision-inspection`, `factory-operations`. 각 Component의 요구 환경 변수만 기본값으로 준다. Image Storage 쓰기는 simulator만, 나머지 `:ro`. DB 연결 정보는 Operations에만. 호스트 노출은 `127.0.0.1`만. 재시작 정책 없음. 기본 `ENTRYPOINT`·`CMD`를 바꾸지 않는다.
 - 초기화: 매 검증 실행과 시연 종료에 Image Storage와 DB를 함께 지운다.
 - 검증 도구: Runtime Topic에 발행하지 않는다. client id는 `integration-` 접두사(`integration-e2e-<pid>`, `integration-retained-<pid>`)만 쓴다. 자극은 `03-harness.md` 5절 수단(simulator `PUT /api/fault-level`·fake renderer, Operations `POST /api/conveyor`)만 쓴다. DB는 읽기 전용 트랜잭션으로만 조회한다.
-- 조합: main의 `COMPOSITION.json`에는 통과한 조합만 올린다. 실패하면 Component를 고치지 않고 재현 근거(검사 ID, 조합, 결과 파일 `detail`, 로그 발췌)를 Shared MESSAGE로 알린다(`02-composition.md` 4절).
+- 조합: main의 `COMPOSITION.json`에는 통과한 조합만 올린다. 실패하면 Component를 고치지 않고 재현 근거(검사 ID, 조합, 결과 파일 `detail`, 로그 발췌)를 PR·task 결과에 남기고 조율 agent에 알린다. Shared MESSAGE 게시는 사용자(조율 agent)가 요청할 때 한다(`02-composition.md` 4절, `AGENTS.md` Shared 절).
 
 ## ARCHITECTURE 미결 사항 → 해결 위치
 

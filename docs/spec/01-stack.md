@@ -144,8 +144,8 @@ DDL 적용이 실패하면(`db` 컨테이너 종료, `/readyz`가 60초 안에 2
 | 시연(`make demo-*`) | `smart-factory` | 1883 | 8000 | 8080 |
 | 검증(`make e2e*`) | `sf-e2e` | 21883 | 28000 | 28080 |
 
-- 검증 도구는 스택을 띄우기 전에 세 포트가 비어 있는지(`127.0.0.1`에 TCP 연결이 거부되는지) 확인하고, 쓰이고 있으면 무엇도 띄우지 않고 실패한다.
-- 시연과 검증을 동시에 띄우지 않는다(맥 자원). 검증 도구는 시작 때 `sf-e2e` 프로젝트만 `down -v`로 정리한다. `smart-factory` 프로젝트는 건드리지 않는다.
+- 검증 도구는 자기 프로젝트(`sf-e2e`)를 `down -v`로 정리한 뒤 세 포트가 비어 있는지(`127.0.0.1`에 TCP 연결이 거부되는지) 확인하고, 쓰이고 있으면 무엇도 띄우지 않고 실패한다.
+- 시연과 검증을 동시에 띄우지 않는다(맥 자원). 검증 도구는 `sf-e2e` 프로젝트만 정리하고 `smart-factory` 프로젝트는 건드리지 않는다.
 - compose 명령은 항상 `docker compose --project-directory <저장소 루트> -f compose.yaml -p <프로젝트> [--env-file .env] --env-file .work/composition.env …` 형식으로 도구가 만든다(`.env`가 있을 때만 앞에 넣는다). 포트 변수는 프로세스 환경으로 주며 env 파일보다 우선한다.
 
 ## 7. 시연 스택
@@ -153,7 +153,7 @@ DDL 적용이 실패하면(`db` 컨테이너 종료, `/readyz`가 60초 안에 2
 | 명령 | 하는 일 |
 |---|---|
 | `make demo-up` | `COMPOSITION.json`으로 fetch·build → `smart-factory` 프로젝트 `up -d --wait --wait-timeout 180` → `/readyz` 200까지 최대 60초 → 두 주소(`http://localhost:8000`, `http://localhost:8080`)를 출력 |
-| `make demo-watch` | `docker compose -p smart-factory exec -T mosquitto mosquitto_sub -v -t factory/line/status -t factory/alarm/event -t factory/control/conveyor` |
+| `make demo-watch` | 6절 형식의 compose 명령(`.work/composition.env` 포함)으로 `-p smart-factory exec -T mosquitto mosquitto_sub -v -t factory/line/status -t factory/alarm/event -t factory/control/conveyor`. 도구의 `demo-watch` 명령이 만든다(`compose.yaml`의 `*_REV` 변수 때문에 env 파일 없는 compose 명령은 실패한다) |
 | `make demo-down` | `smart-factory` 프로젝트 `down -v` |
 
 - `COMPOSITION.json`이 아직 없으면(INT-7 전) `make demo-up COMPOSITION=.work/composition.candidate.json`으로 후보 조합을 쓴다(`02-composition.md` 3절).

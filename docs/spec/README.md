@@ -16,6 +16,7 @@
 |---|---|
 | 무엇을 만드나, 언제 끝나나, 시연 순서 | `00-overview.md` |
 | PLAN에 milestone·task 추가 | `00-overview.md` 6절, `06-verification.md` 4·6·7절, `DECISIONS.md` 1절 |
+| BOOT-1(`docs/COMPONENT.md` 채우기) | `00-overview.md` 1·4·5절(목적·경계), `03-harness.md` 2·3절(구조·명령), `06-verification.md` 4절(verify) |
 | `contract_ref` 채택(INT-1)과 이후 계약 변경 | `02-composition.md` 6절, `agent/core/process/90-shared.md` 1절 |
 | `compose.yaml`, Mosquitto 설정, 서비스 환경 변수·마운트·포트, DB와 DDL, 시연 스택 | `01-stack.md` |
 | `COMPOSITION.json`, 후보 조합, 조합 갱신, `VALIDATION.md`·`validation/`, 정적 검사 | `02-composition.md` |

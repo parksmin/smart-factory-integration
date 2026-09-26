@@ -29,7 +29,7 @@
 | K-02 | 인코딩과 버전 | 모든 Payload가 UTF-8 JSON 객체이고 `schema_version`이 정수 1이다(bool 제외) |
 | K-03 | 필드·타입·열거값 | 3절 Interface별 표. 필수 필드가 있고 타입·범위·열거값이 맞다. 모르는 필드는 허용한다(CONVENTIONS) |
 | K-04 | Timestamp 형식 | 3절 표에서 "ts"로 표시한 모든 필드가 `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$`이고 실제 날짜로 읽힌다. Conveyor Control `timestamp`도 생산자 표준(3자리)으로 검사한다(simulator가 0~6자리를 받는 것은 수신 관용이다) |
-| K-05 | ID | `sensor_id` `^[a-z][a-z0-9_]{0,31}$`이고 Sensor Vibration Topic의 경로 값과 Payload 값이 같다. `product_id` `^P-[0-9]{8}$`, 내용이 다른 Product Created 사이에 같은 `product_id`가 없고 번호가 수신 순서대로 커진다(빈 번호 허용). `alarm_id` 소문자 UUID4 `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, 서로 다름. `command_id` 1~64자. Sensor Vibration `seq`는 같은 `sensor_id`에서 수신 순서대로 커진다(감소 = simulator 재기동이며 검증 중에는 없어야 한다) |
+| K-05 | ID | `sensor_id` `^[a-z][a-z0-9_]{0,31}$`이고 Sensor Vibration Topic의 경로 값과 Payload 값이 같다. `product_id` `^P-[0-9]{8}$`. 먼저 같은 Payload의 반복 수신(QoS 1 중복)을 하나로 합쳐 `warnings`에 센 뒤: 내용이 다른 Product Created 사이에 같은 `product_id`가 없고, 각 `product_id`의 첫 수신 순서대로 번호가 커진다(빈 번호 허용). `alarm_id` 소문자 UUID4 `^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`, 서로 다름. `command_id` 1~64자. Sensor Vibration `seq`는 같은 `sensor_id`에서 수신 순서대로 커진다(감소 = simulator 재기동이며 검증 중에는 없어야 한다) |
 | K-06 | Interface 안의 값 관계 | 4절 |
 | K-07 | Interface 사이의 보존·대응 | 5절 |
 | K-08 | Ground Truth 미포함 | 6절 |
@@ -49,7 +49,7 @@
 | Product Created | `product_id` str, `timestamp` ts, `image_path` str |
 | PdM Result | `sensor_id` str, `timestamp` ts, `window_start` ts, `anomaly_score` 수 0~1이고 4자리, `health_index` 정수 0~100, `state` ∈ {`NORMAL`, `CAUTION`, `WARNING`, `CRITICAL`}, `model_version`은 있으면 str |
 | PdM Spectrum | `sensor_id` str, `timestamp` ts, `window_start` ts, `rpm` 수 > 0, `freq_step_hz` 수 > 0, `rot_hz`·`bpfo_hz`·`bpfi_hz` 수, `spectrum_x/y/z`·`envelope_x/y/z` 배열(원소는 유한한 0 이상의 수) |
-| Vision Result | 키 10개가 모두 있다(값이 null이어도, Shared "값이 없는 필드도 키는 남긴다"): `product_id` str, `timestamp` ts, `defect` bool, `defect_type` null 또는 ∈ {`scratch`, `dent`, `contamination`}, `confidence` null 또는 0~1 수, `bbox` null 또는 정수 4개, `image_path` str, `gradcam_path` null 또는 str. `judgement_source`는 선택 str |
+| Vision Result | 필수 키 9개(`schema_version` 포함)가 모두 있다(값이 null이어도, Shared "값이 없는 필드도 키는 남긴다"): `product_id` str, `timestamp` ts, `defect` bool, `defect_type` null 또는 ∈ {`scratch`, `dent`, `contamination`}, `confidence` null 또는 0~1 수, `bbox` null 또는 정수 4개, `image_path` str, `gradcam_path` null 또는 str. `judgement_source`는 선택 str |
 | Alarm Event | `alarm_id` str, `timestamp` ts, `raised_at` ts, `sensor_id` str, `severity` ∈ {`WARNING`, `CRITICAL`}, `previous_state` null 또는 Equipment State 네 값, `health_index` 정수 0~100, `anomaly_score` 수 |
 | Conveyor Control | `command` ∈ {`START`, `STOP`}, `command_id` str, `timestamp` ts, `reason`은 있으면 200자 이하 str |
 | Line Status | `online` bool. false면 키가 `schema_version`, `online` 둘뿐이다. true면 `timestamp` ts, `conveyor` ∈ {`RUNNING`, `STOPPED`}, `fault_level` 정수 0~10, `motor_rpm` 수 ≥ 0, `sensor_id` str, `production_active` bool, `products` 객체(`spawned`·`created`·`expired`·`in_flight` 정수 ≥ 0, `last_product_id` null 또는 str), `last_command` null 또는 객체(`command`, `command_id`, `source` ∈ {`mqtt`, `local`}, `received_at` ts 또는 null, `result` ∈ {`APPLIED`, `NO_CHANGE`, `REJECTED`}, `reason`, `error` 키가 있다. 거부된 명령은 알 수 없는 값이 null) |
@@ -69,7 +69,7 @@
 | 대상 | 규칙 |
 |---|---|
 | Vision Result ↔ Product Created | 같은 `product_id`의 Product Created를 받았고 `timestamp`·`image_path`가 같다(Shared ARCHITECTURE 9·17절 timestamp 보존) |
-| PdM Result ↔ Sensor Vibration | 같은 `sensor_id`에서 `timestamp − 100 ms`인 chunk(윈도우 마지막 chunk)와 `window_start`인 chunk(첫 chunk)를 받았고, 두 chunk의 `seq` 차가 `(timestamp − window_start)/100 ms − 1`이다(연속 chunk). 관찰기가 그 구간에서 Sensor Vibration을 놓친 경우(자기 `seq` 공백)는 판정에서 빼고 `warnings`에 센다 |
+| PdM Result ↔ Sensor Vibration | 같은 `sensor_id`에서 `timestamp − 100 ms`인 chunk(윈도우 마지막 chunk)와 `window_start`인 chunk(첫 chunk)를 받았고, 두 chunk의 `seq` 차가 `(timestamp − window_start)/100 ms − 1`이다(연속 chunk). 관찰기가 그 구간에서 Sensor Vibration을 놓친 경우(자기 `seq` 공백)는 생산자 위반이 아니라 관찰 공백이므로 판정에서 빼고 `warnings`에 센다. Sensor Vibration과 PdM Spectrum은 QoS 0이라 구독자마다 유실이 다를 수 있다(Shared INTERFACES Interface 목록). 이 검사는 관찰기가 받은 메시지 사이의 관계만 본다 |
 | PdM Spectrum ↔ PdM Result | 같은 (`sensor_id`, `timestamp`)의 PdM Result를 받았고 `window_start`가 같다. 도착 순서는 보지 않는다 |
 | Alarm Event ↔ PdM Result | 같은 (`sensor_id`, `timestamp`)의 PdM Result를 받았고 그 결과의 `state == severity`, `health_index`·`anomaly_score`가 같다 |
 | Conveyor Control ↔ Line Status | K-11 |
