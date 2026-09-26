@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "sensor_id": "motor01",
+  "timestamp": "2026-09-25T05:20:14Z",
+  "anomaly_score": 0.1,
+  "health_index": 85,
+  "state": "normal"
+}
