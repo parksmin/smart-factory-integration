@@ -31,7 +31,8 @@ steps:
 - do: tests/test_scenarios.py(합성 타임라인), tests/test_probes.py(주입 실행 함수), make test,
     A3 명령
   check: A1, A2, A3
-  done: false
+  done: true
+  note: make test 81 passed
 attempts: {}
 evidence: {}
-next_action: phase execute 후 step 1
+next_action: agent.py verify
