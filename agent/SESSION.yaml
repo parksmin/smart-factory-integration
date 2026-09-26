@@ -1,44 +1,8 @@
-task: INT-5B
-phase: execute
-base_commit: 2e89cd8a80623bd56d79a4e94770648529fe2030
-started_at: '2026-09-26T22:08:56Z'
-steps:
-- do: 'run.py 뼈대: run_id·실행 폴더, 조합 읽기·검증, composition.env 먼저 쓰기 → sf-e2e down -v →
-    세 포트 확인(사용 중 포트 출력, 종료 코드 2), finally down -v, 예외·Ctrl-C aborted, 결과 파일. tests/test_run.py(stack·관찰기·HTTP·시계
-    주입)'
-  check: A5 (test_teardown_always_runs, test_abort_writes_failed_result)
-  done: true
-  note: step 1~5를 한 파일(run.py)·테스트로 함께 작성해 한 commit
-- do: '준비 R-1~R-7: fetch·build, up --wait 180, 관찰기 SUBACK, /readyz 60초, /healthz commit,
-    안정 상태 30초, 실행 이미지, 관찰기 끊김, 스냅숏 폴러 시작'
-  check: tests/test_run.py 준비 실패 시 구간 미실행
-  done: true
-  note: R-6(실행 이미지)은 up 직후 확인. 관찰기 연결 실패는 R-7 실패로 기록
-- do: '구간 A·B 실행: probes 자극·재조회 + scenarios 판정, Chain으로 실패 뒤 미실행(D-26)'
-  check: A5 (test_stops_after_failed_phase)
-  done: true
-- do: 구간 C·D 실행(같은 방식), P-3 폴러를 p3_pending 0까지(D-29)
-  check: 'tests/test_run.py (구간 도중 예외·준비 실패·E1.1 실패 경로). 합성 A~D 전체 통과 테스트는 두지 않음:
-    판정 함수는 INT-5A 테스트, 실행 경로는 실제 스택(A1)으로 확인'
-  done: true
-- do: '수집·결과: retained K-13, K 전체(이미지·ground truth·compose config), P-1~P-4, 로그·이미지·digest·stats·environment,
-    요약, __main__ run, Makefile e2e-functional, make test'
-  check: A6, make test
-  done: true
-  note: 관찰기 콜백 센서 검사 최대 시간을 metrics.observer에 기록하고 1 ms를 넘으면 warnings. --mode full은
-    구간 E(INT-6B) 전까지 준비 오류(2)
-- do: 조율 agent 허가 후 A1~A4(make e2e-functional, 포트 점유, 잔여 확인). 실패는 detail로 원인 분리
-  check: A1, A2, A3, A4
-  done: true
-  note: '허가 22:16Z. 1차 e2e-functional pass(49/49, 94초). 직후 A3에서 28080 bind 실패: 스냅숏
-    폴러 연결의 호스트 TIME_WAIT(약 20초). 2차 실행 뒤 netstat으로 확인하고 run 끝에 bind 가능 대기 추가(D-31).
-    A2·A4 pass, A3 재실행 pass'
-- do: 준비 시간, 구간별 시간, P-1·P-3 최댓값, docker stats, 관찰기 센서 검사 시간 기록(PR 본문)
-  check: 결과 파일
-  done: true
-  note: build 1.8초(캐시), up --wait 8.7초, 구간 A 20.5초·B 41초·C 3.9초·D 1.4초, 실행 전체 약 94초.
-    P-1 max 58.5 ms, P-3 max D 3.536초(r_max 0.066초). 관찰기 센서 검사 max 7~8 ms(실행 중 wall
-    time, 스레드 경합), 오프라인 p50 0.39 ms·max 0.98 ms
+task: null
+phase: null
+base_commit: null
+started_at: null
+steps: []
 attempts: {}
 evidence: {}
-next_action: agent.py verify → finish → PR
+next_action: null
