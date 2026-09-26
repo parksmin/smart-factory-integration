@@ -1,8 +1,30 @@
-task: null
-phase: null
-base_commit: null
-started_at: null
-steps: []
+task: INT-2
+phase: plan
+base_commit: 0b63f7da0bc821d81180f28054a0011d931ce89a
+started_at: '2026-09-26T20:43:31Z'
+steps:
+- do: requirements.txt, requirements-dev.txt, pyproject.toml(pytest 설정), .gitignore,
+    Makefile(venv, test, candidate 등 spec 03 2절 표, 모든 대상 .PHONY, GNU Make 3.81)
+  check: A4, A5
+  done: false
+- do: src/sf_integration/__init__.py, timefmt.py(정규식, parse_ms, iso_ms, 밀리초 미만 버림)와
+    tests/test_timefmt.py
+  check: A2 (test_timefmt)
+  done: false
+- do: 'composition.py: 읽기, 형식·R-1~R-4 검증(위반마다 이유), 저장소 이름 표, composition.env 네 줄,
+    JSON 쓰기 형식. tests/test_composition.py'
+  check: A2 (test_composition 앞 세 개)
+  done: false
+- do: candidate(gh 실행 함수 주입, 인자 목록), __main__.py argparse(candidate [--out], 종료 코드
+    0/1/2), Makefile candidate. test_candidate_from_injected_gh
+  check: A2, A3
+  done: false
+- do: report.py에 Check dataclass만 둔다
+  check: A1
+  done: false
+- do: 새 venv에서 make test 통과 확인 뒤 agent/config.yaml verify에 unit 추가, validate.py --remote
+  check: A1, A6, A7
+  done: false
 attempts: {}
 evidence: {}
-next_action: null
+next_action: phase execute 후 step 1
