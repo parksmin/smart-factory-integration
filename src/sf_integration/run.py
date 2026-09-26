@@ -36,7 +36,39 @@ R_NAMES = {
     "R-6": "running images",
     "R-7": "observer connection",
 }
-PHASE_FAULT = {"A": [0], "B": [6], "C": [10], "D": [0]}
+PHASE_FAULT = {"A": [0], "B": [6], "C": [10], "D": [0], "E": [0, 3, 6]}
+
+# 구간 E (05 7절)
+E_COUNT = 150
+E_RENDER_TIMEOUT_S = 330.0     # 흐름 구간 제한(EE.3)
+E_CLOSE_S = 332.0              # 늦어도 이때 구간 E를 닫는다
+E_FAULT_3_S = 100.0
+E_FAULT_6_S = 200.0
+E_SEGMENT_S = perf.P1_SEGMENT_S            # 측정 구간 300초
+E_SEGMENT_LS_MARGIN_S = 1.5    # 측정 구간 끝 경계 LS(t_E0 + 300초 뒤 첫 LS, 1초 간격)를 받을 여유
+
+
+class Background:
+    """fn을 daemon 스레드로 실행한다. join(timeout) 뒤 alive면 아직 끝나지 않은 것이다."""
+
+    def __init__(self, fn):
+        import threading
+        self.result = None
+        self.error = None
+
+        def target():
+            try:
+                self.result = fn()
+            except Exception as exc:  # 결과로 넘긴다
+                self.error = exc
+        self._thread = threading.Thread(target=target, name="fake-renderer-e", daemon=True)
+        self._thread.start()
+
+    def join(self, timeout):
+        self._thread.join(max(0.0, timeout))
+
+    def alive(self):
+        return self._thread.is_alive()
 
 
 class PrepError(Exception):
@@ -162,7 +194,7 @@ class Runner:
     def __init__(self, root, mode, composition_path, keep=False, ops=None, probe=None, http=None,
                  observer_factory=None, poller_factory=perf.SnapshotPoller, retained=None,
                  clock=time.monotonic, wall=time.time, sleep=time.sleep, out=print,
-                 state=report.integration_state, shared_config=None):
+                 state=report.integration_state, shared_config=None, spawn=Background):
         if mode not in MODES:
             raise ValueError("mode must be one of %s" % (MODES,))
         self.root = Path(root)
@@ -178,6 +210,10 @@ class Runner:
         self.retained = retained or (lambda: observer_mod.collect_retained(port=stack.E2E["ports"]["MQTT_HOST_PORT"]))
         self.state = state
         self.shared_config = shared_config
+        self.spawn = spawn
+        self.t_e0 = None
+        self.phase_e_span = None
+        self.phase_b_span = None
 
         self.obs = None
         self.poller = None
@@ -229,8 +265,6 @@ class Runner:
         run_id = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime(started))
         run_dir = self.root / RUNS_DIR / run_id
         try:
-            if self.mode == "full":
-                raise PrepError("--mode full (phase E) is not implemented yet (INT-6B)")
             self.comp = self._load_composition()
             run_dir.mkdir(parents=True, exist_ok=True)
             self._clean_and_check_ports()
@@ -268,7 +302,8 @@ class Runner:
         return self._write_result(run_dir, run_id, started, finished, aborted)
 
     def phase_plan(self):
-        return [("A", self.phase_a), ("B", self.phase_b), ("C", self.phase_c), ("D", self.phase_d)]
+        plan = [("A", self.phase_a), ("B", self.phase_b), ("C", self.phase_c), ("D", self.phase_d)]
+        return plan + [("E", self.phase_e)] if self.mode == "full" else plan
 
     def run_phases(self):
         """구간을 차례로. 단계가 실패하면 뒤 구간은 실행하지 않고 "실행 안 됨"으로 둔다(D-26)."""
@@ -319,7 +354,7 @@ class Runner:
         if self.r7 is None and self.obs is None:
             self.r7 = r_check("R-7", False, scenarios.NOT_RUN % failed.id, {"not_run": True})
         self.chain.failed = failed.id
-        self.chain.skip_phases("A", "B", "C", "D")
+        self.chain.skip_phases(*[name for name, _ in self.phase_plan()])
         return False
 
     def prepare(self):
@@ -461,6 +496,7 @@ class Runner:
         alarm = ch.step("E2.7", lambda: scenarios.e2_7(self.obs.messages(), ls6, self.clock()))
         ch.step("E2.8", lambda: self._alarm_row(alarm, scenarios.e2_8))
         self._end("B", w0)
+        self.phase_b_span = (start, self.last_end)
 
     def _render(self, sid, count, timeout):
         result = self.probe.fake_renderer(count, timeout)
@@ -558,6 +594,58 @@ class Runner:
         self._wait(lambda ms: scenarios.e3_11(ms, lsr, [])[0].passed, lsr.rx_mono + scenarios.RESTART_PR_S)
         return scenarios.e3_11(self.obs.messages(), lsr, self.warnings)
 
+    def phase_e(self):
+        """구간 E (05 7절): t_E0에 fake renderer 150개(330초)를 백그라운드로, +100초 Fault Level 3, +200초 6.
+
+        측정 구간은 [t_E0, t_E0 + 300초](P-1 개수), 흐름 구간은 t_E0부터 fake renderer 종료까지(EE.3, 330초).
+        흐름이 끝나고 측정 구간 끝 경계 LS를 받은 뒤, 늦어도 t_E0 + 332초에 닫는다.
+        """
+        ch = self.chain
+        t0, w0 = self._begin()
+        self.t_e0 = t0
+        job = self.spawn(lambda: self.probe.fake_renderer(E_COUNT, E_RENDER_TIMEOUT_S))
+
+        def fault_at(sid, offset, level):
+            self._sleep_until(t0 + offset)
+            return self._fault(sid, level)
+        ch.step("EE.1", lambda: fault_at("EE.1", E_FAULT_3_S, 3))
+        ch.step("EE.2", lambda: fault_at("EE.2", E_FAULT_6_S, 6))
+        ch.step("EE.3", lambda: self._ee_3(job, t0))
+        if ch.ok:
+            self._sleep_until(min(t0 + E_SEGMENT_S + E_SEGMENT_LS_MARGIN_S, t0 + E_CLOSE_S))
+        end = self.clock()
+        ch.step("EE.4", lambda: scenarios.ee_4(self.obs.messages(), t0, end))
+        self.phase_e_span = (t0, end)
+        self._end("E", w0)
+        if ch.ok:
+            self._recheck_e2_4()
+
+    def _ee_3(self, job, t0):
+        job.join(t0 + E_CLOSE_S - self.clock())
+        if job.alive():
+            return scenarios.check("EE.3", False, "fake renderer did not finish within %.0f s of t_E0" % E_CLOSE_S)
+        if job.error is not None:
+            return scenarios.check("EE.3", False, "fake renderer failed: %s" % job.error)
+        result = job.result
+        c = scenarios.judge_fake_renderer("EE.3", result, E_COUNT, E_RENDER_TIMEOUT_S)
+        if c.passed and result.t_end > t0 + E_RENDER_TIMEOUT_S:
+            c = scenarios.check("EE.3", False, "flow ended %.1f s after t_E0 (limit %.0f s)"
+                                % (result.t_end - t0, E_RENDER_TIMEOUT_S), c.measured)
+        # 마지막 제품의 Vision Result(2초)를 받을 때까지, 구간을 닫는 시각 안에서
+        pcs = scenarios.products(self.obs.messages())
+        last = max((m.rx_mono for m in pcs), default=self.clock())
+        self._wait(lambda ms: scenarios.e2_4(ms).passed, min(last + scenarios.VISION_S, t0 + E_CLOSE_S))
+        return c
+
+    def _recheck_e2_4(self):
+        """E2.4는 실행 전체의 Product Created에 적용한다(05 7절). 구간 E까지 받은 기록으로 다시 판정한다."""
+        c = scenarios.e2_4(self.obs.messages(), phase=self.phase_b_span)
+        for i, old in enumerate(self.chain.checks):
+            if old.id == "E2.4":
+                self.chain.checks[i] = c
+        if not c.passed and self.chain.failed is None:
+            self.chain.failed = "E2.4"
+
     # -------------------------------------------------- P-3 꼬리와 수집
 
     def finish_poller(self):
@@ -601,7 +689,7 @@ class Runner:
                 latency = self.probe.pdm_latency_report()
             except probes.ProbeError as exc:
                 self.warnings.append("P-1 latency_report: %s" % exc)
-        p1 = perf.p1(latency, msgs, self.mode)
+        p1 = perf.p1(latency, msgs, self.mode, t_e0=self.t_e0)
         metrics_doc, path = perf.load_metrics(self.root / PDM_SRC)
         p2 = perf.p2(metrics_doc, msgs, path=str(PDM_SRC / perf.P2_METRICS), commit=revs["predictive-maintenance"])
         snaps = self.poller.records() if self.poller is not None else []
@@ -610,7 +698,7 @@ class Runner:
         p3 = perf.p3(msgs, snaps, start, end)
         self.other_checks += [p1, p2, p3]
         self.metrics = {"P-1": p1.measured, "P-2": p2.measured, "P-3": p3.measured,
-                        "P-4": perf.p4(msgs, None, self.interlock)}
+                        "P-4": perf.p4(msgs, self.phase_e_span, self.interlock)}
         if self.obs is not None:
             self.r7 = self.obs.connection_check()
             spent_ms = self.obs.summarize_max_s * 1000
