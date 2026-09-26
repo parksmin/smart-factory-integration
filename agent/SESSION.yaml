@@ -15,11 +15,14 @@ steps:
   done: true
 - do: contract.py Topic 표와 메시지 단위 검사 K-01~K-06(값 관계)·K-08·K-09, check_sensor 요약
   check: A2 (test_contract 메시지 단위)
-  done: false
+  done: true
+  note: 메시지 단위와 메시지 사이 검사를 한 모듈에 함께 썼다. contract가 jpeg를 쓰므로 jpeg.py도 이 commit에 넣었다(test_jpeg는
+    step 5)
 - do: contract.py 메시지 사이 검사 K-05(중복 합치기·순서)·K-07·K-11·K-13, K-10(조회 결과 인자), K-12(S-3
     재사용)
   check: A2 (test_contract 나머지)
-  done: false
+  done: true
+  note: step 3과 같은 commit
 - do: jpeg.py와 tests/test_jpeg.py
   check: A2 (test_jpeg)
   done: false
