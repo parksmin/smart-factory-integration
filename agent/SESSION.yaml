@@ -1,12 +1,12 @@
 task: INT-1
-phase: plan
+phase: execute
 base_commit: 0c77afd2a45fb3250b31c6134f0d0cc902bd22c3
 started_at: '2026-09-26T20:40:00Z'
 steps:
 - do: SHARED_CONFIG.json의 contract_ref만 cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8로
     바꾼다
   check: A1
-  done: false
+  done: true
 - do: 90-shared.md 1절 명령으로 contract_ref의 INTERFACES·CONVENTIONS·ARCHITECTURE를 읽고 spec
     04-contract.md 1절 표(Topic·생산자·QoS·retain)와 INTERFACES Interface 목록을 대조한다. 다르면
     멈춘다
@@ -21,4 +21,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: phase execute 후 step 1
+next_action: 'step 2: 90-shared 1절로 세 문서 읽고 spec 04 1절과 대조'
