@@ -2,6 +2,7 @@
 
 > 목적: 단계(= milestone M1~M5)의 결과와 종료 조건, 모든 task의 의존 관계와 다른 Component에 대한 착수 조건, 완료 정의 C-01~C-08을 어느 task가 만족시키는지, 계획의 위험을 정한다.
 > 읽어야 할 때: 계획을 등록·수정할 때, 다음에 무엇을 할지 정할 때, milestone 완료를 판단할 때. 같이 읽을 spec: `docs/spec/00-overview.md`, `DECISIONS.md` 1절·D-27.
+> 진행: M0~M4 완료(INT-8 merge). 남은 것은 M5 HUM-1(`owner: human`)이다. 아래 "지금"·착수 조건 문장은 계획 당시 기준이다.
 
 ## 1. 단계
 
@@ -71,8 +72,10 @@ PLAN 순서(= `agent.py next`의 우선순위):
 
 | Component | 필요한 task(각 저장소 PLAN ID) | 이유 | 필요한 integration task |
 |---|---|---|---|
-| factory-simulator | 없음(완료. RUN-2의 `Dockerfile`, `scripts/fake_renderer.py`, `PUT /api/fault-level`이 main에 있다) | - | - |
-| vision-inspection | 없음(완료. VIS-4의 `Dockerfile`이 main에 있다) | - | - |
+| factory-simulator | 없음(완료. RUN-2의 `Dockerfile`, `scripts/fake_renderer.py`, `PUT /api/fault-level`이 main에 있다) | - | INT-3B~INT-6B |
+| factory-simulator | RUN-2 | 이 Component의 마지막 agent task. 첫 검증 조합은 완료된 commit이어야 한다(조율 C-00). INT-7 A5가 완료 기록을 확인한다 | INT-7 |
+| vision-inspection | 없음(완료. VIS-4의 `Dockerfile`이 main에 있다) | - | INT-3B~INT-6B |
+| vision-inspection | VIS-4, SHARED-5 | 이 Component의 마지막 agent task(INT-7 A5가 완료 기록을 확인한다) | INT-7 |
 | predictive-maintenance | RUN-1 | 루트 `Dockerfile`과 이미지 안 Model Bundle `models/v1`(TRAIN-2), `pdm.healthcheck`·`pdm.latency_report`(SVC-1). `models/v1/report/metrics.json`(P-2)도 TRAIN-2로 들어온다 | INT-3B, INT-5B, INT-6B |
 | predictive-maintenance | RUN-2, CONTRACT-1 | 이 Component의 모든 agent task. 첫 검증 조합은 완료된 commit이어야 한다(조율 C-00) | INT-7 |
 | factory-operations | OPS-9A | 루트 `Dockerfile`(OPS-7A까지의 흐름·`/readyz`·`/api/snapshot`·`POST /api/conveyor` 포함), `db/schema.sql`(OPS-4A) | INT-3B |
@@ -87,8 +90,10 @@ BOOT-1 (done) ─▶ INT-1 ─▶ INT-2 ─▶ INT-3A ─┬─▶ INT-4 ─▶ 
                                            └─▶ INT-3B ─────────────────▶ INT-5B ─▶ INT-6B ─▶ INT-7 ─▶ INT-8 ─▶ HUM-1
                                                  ▲                         ▲                    ▲
                                   ┌──────────────┴───────────┐ ┌───────────┴─────┐ ┌───────────┴──────────────────────┐
-                                  : PdM RUN-1, ops OPS-9A    : : + ops OPS-10    : : PdM RUN-2·CONTRACT-1,           :
-                                  └──────────────────────────┘ └─────────────────┘ : ops OPS-9B·OPS-10 (모든 agent task) :
+                                  : PdM RUN-1, ops OPS-9A    : : + ops OPS-10    : : PdM RUN-2·CONTRACT-1,            :
+                                  └──────────────────────────┘ └─────────────────┘ : ops OPS-9B·OPS-10,               :
+                                                                                   : sim RUN-2, vision VIS-4·SHARED-5 :
+                                                                                   : (모든 agent task)                :
                                                                                    └──────────────────────────────────┘
 ```
 

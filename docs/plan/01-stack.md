@@ -158,4 +158,6 @@
 
 읽을 spec: 01 4·5·7·8절, 02 2·3절, 03 2절, `DECISIONS.md` D-08·D-10, `AGREEMENTS.md` I-01~I-04.
 
+- 구현 중 결정(INT-3B): D-30. `.work/composition.env`가 없을 때의 `down -v`는 네 `*_REV`를 40자리 0으로 둔 `.work/composition.placeholder.env`를 넘긴다(spec 01 6절).
+
 - `compose.yaml`은 spec 01 2절 전문이 기준이다. 기동 실패를 고치려고 서비스 값(환경 변수, 마운트, `ENTRYPOINT`)을 바꿔야 하면 그 값의 근거인 Component AGREEMENTS와 다른 것이므로 멈춘다(stops `contract`).

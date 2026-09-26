@@ -1,6 +1,6 @@
 # Integration 구현 계획
 
-> 상태: Codex 리뷰 반영(`docs/reviews/plan-codex-1.md`), 이 계획 PR의 등록 commit에서 `agent/PLAN.yaml`에 등록했다(2026-09-27, 책임자 채팅 승인 spec D-02, 조율 결정 C-01·C-25).
+> 상태: Codex 리뷰 반영(`docs/reviews/plan-codex-1.md`), 이 계획 PR의 등록 commit에서 `agent/PLAN.yaml`에 등록했다(2026-09-27, 책임자 채팅 승인 spec D-02, 조율 결정 C-01·C-25). 진행: M1~M4(INT-1~INT-8) merge 완료. 첫 검증 조합은 INT-7의 `20260926T224823Z`(`VALIDATION.md`). 남은 task는 사람 task HUM-1(M5)이다.
 > 읽어야 할 때: task를 시작·실행·merge할 때, 다음 task를 고를 때, 스택을 띄우기 전, 계획을 바꿀 때. 무엇을 만드는지는 `docs/spec/README.md`부터.
 
 ## 1. 읽는 규칙
@@ -9,7 +9,7 @@
 2. 계획 파일은 사람이 읽는 원본이고, `agent/PLAN.yaml`은 도구(`agent.py`)가 실행하는 사본이다. 두 곳의 task 블록(id, milestone, type, owner, title, why, depends_on, contract, scope, acceptance, size)과 milestone 블록은 같아야 한다.
 3. 다르면 **PLAN.yaml이 이긴다**. 발견한 agent는 작업을 계속하고 PR 본문에 차이를 적는다. 조율 agent가 계획 파일을 PLAN.yaml에 맞게 고친다.
 4. 계획 파일의 단계 개요와 "읽을 spec"은 PLAN.yaml에 없다. `20-plan.md`에서 `SESSION.yaml` steps를 쓸 때 출발점으로 쓴다(8개 이하).
-5. 설계 결정은 `docs/spec/DECISIONS.md` 하나에 둔다. 이 계획의 결정은 D-27(task 분해와 단계 재구성, 스택 실행 허가)과 D-28(VALIDATION 절의 P-4, Codex 리뷰 반영)이다. 절차 근거는 spec D-01~D-05와 조율 결정 C-01·C-05·C-06·C-07·C-09·C-11·C-15·C-22~C-25다.
+5. 설계 결정은 `docs/spec/DECISIONS.md` 하나에 둔다. 이 계획의 결정은 D-27(task 분해와 단계 재구성, 스택 실행 허가)과 D-28(VALIDATION 절의 P-4, Codex 리뷰 반영)이다. 구현 중 추가된 결정은 D-29(P-3 폴러 종료 시점과 `t_seen`, INT-6A), D-30(`composition.env`가 없을 때의 `down -v`, INT-3B), D-31(실행 끝 검증 포트 bind 대기, INT-5B)이고, 해당 task 절에 적었다. 절차 근거는 spec D-01~D-05와 조율 결정 C-01·C-05·C-06·C-07·C-09·C-11·C-15·C-22~C-25다.
 
 ## 2. task → 계획 파일 → spec
 
@@ -43,7 +43,7 @@
 | M1 계약과 골격 | INT-1 → INT-2 → INT-3A | `unit`, `static` | `gh` 로그인, 인터넷(첫 `make venv`), Docker CLI(`docker compose config`, 컨테이너 없음) | 없음. 지금 시작할 수 있다(조율 결정 C-25) | 1분 미만 |
 | M2 판정 로직 | INT-4 → INT-5A → INT-6A | 없음 | 없음(venv) | 없음. M1 뒤 바로 | 1분 미만 |
 | M3 스택 실행 | INT-3B → INT-5B → INT-6B | 없음 | Docker Desktop(VM 약 3.8 GiB), 인터넷(첫 빌드), `gh`, 디스크 | PdM RUN-1, operations OPS-9A(INT-3B), + operations OPS-10(INT-5B). 스택 실행마다 조율 agent 허가(5절) | acceptance 포함 INT-3B 첫 실행 약 15분, INT-5B 약 5분, INT-6B 약 10분 |
-| M4 첫 검증 조합 | INT-7 → INT-8 | `e2e` | M3과 같음 | 네 Component의 모든 agent 구현 task(`00-overview.md` 2절 표). 측정 허가(5절) | INT-7 task 안 `make e2e` 약 9분, INT-8 뒤 verify 약 5분 |
+| M4 첫 검증 조합 | INT-7 → INT-8 | `e2e` | M3과 같음 | 네 Component의 모든 agent 구현 task(`00-overview.md` 2절 표). 측정 허가(5절) | INT-7 task 안 `make e2e` 약 9분, INT-8 뒤 verify 약 5분 (실측: `make e2e` 6분 55초, verify 전체 약 2분) |
 | M5 사람 확인 | HUM-1 | 없음 | 책임자, 맥북 Chrome 두 창, 시연 스택 | INT-8 merge | 사람 약 15분 |
 
 - 시간은 spec의 추정(`06-verification.md` 4절: `e2e-functional` 약 4분, `e2e` 약 9분, 첫 빌드 10분 이상)이다. 각 task는 실제 시간을 PR 본문에 적는다.

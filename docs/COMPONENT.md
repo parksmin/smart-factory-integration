@@ -34,16 +34,16 @@ task `scope` glob의 기준이다. 원본은 `docs/spec/03-harness.md` 2·3절�
 
 | 경로 | 역할 | 만드는 task |
 |---|---|---|
-| `src/sf_integration/**` | 검증 도구(`__main__`, `timefmt`, `composition`, `stack`, `observer`, `contract`, `jpeg`, `probes`, `scenarios`, `perf`, `report`, `static`) | INT-2~INT-6 |
-| `tests/**` | pytest 단위 테스트와 fixture(Shared 예시 Payload). Docker·네트워크를 쓰지 않는다 | INT-2~INT-6 |
-| `Makefile`, `pyproject.toml`, `requirements.txt`, `requirements-dev.txt`, `.gitignore` | 명령 진입점, pytest 설정, 의존 고정(`paho-mqtt`, `pytest`), 무시 파일 | INT-2 |
-| `compose.yaml`, `docker/mosquitto.conf`, `.env.example` | 시스템 실행 정의 | INT-3 |
-| `.github/workflows/integration-static.yml` | CI 정적 검사(`make test`, `make static`) | INT-3 |
+| `src/sf_integration/**` | 검증 도구(`__main__`, `timefmt`, `composition`, `stack`, `observer`, `contract`, `jpeg`, `probes`, `scenarios`, `perf`, `report`, `static`, `run`) | INT-2~INT-6B(모듈별 task는 `docs/plan/03-harness.md` 1절) |
+| `tests/**` | pytest 단위 테스트와 fixture(Shared 예시 Payload). Docker·네트워크를 쓰지 않는다 | INT-2~INT-6B |
+| `Makefile`, `pyproject.toml`, `requirements.txt`, `requirements-dev.txt`, `.gitignore` | 명령 진입점, pytest 설정, 의존 고정(`paho-mqtt`, `pytest`), 무시 파일 | INT-2(`Makefile` 대상은 그 명령을 만든 INT-3A·INT-3B·INT-5B·INT-6B가 더함) |
+| `compose.yaml`, `docker/mosquitto.conf`, `.env.example` | 시스템 실행 정의 | INT-3A |
+| `.github/workflows/integration-static.yml` | CI 정적 검사(`make test`, `make static`) | INT-3A |
 | `COMPOSITION.json`, `VALIDATION.md`, `validation/**` | 검증 조합과 기록 | INT-7(조합 갱신 PR) |
 | `docs/**` | 구현 spec(`docs/spec/`), 계획(`docs/plan/`), 리뷰 기록, 아키텍처 초안, 이 파일 | - |
 | `agent/**`, `SHARED_CONFIG.json`, `SHARED_ISSUE_STATUS.yaml` | 작업 절차와 계획, Shared 연결 설정과 Issue 검토 기록 | INT-1(`contract_ref`) |
 
-commit하지 않는 경로: `.work/`(Component 소스 checkout, `composition.env`, 후보 조합, 실행 로그 `runs/`), `.venv/`, `.env`.
+commit하지 않는 경로: `.work/`(Component 소스 checkout, `composition.env`, `down -v` 전용 `composition.placeholder.env`(D-30), 후보 조합, 실행 로그 `runs/`), `.venv/`, `.env`.
 
 ## 외부 의존과 계약
 

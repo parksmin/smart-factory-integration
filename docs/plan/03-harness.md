@@ -20,8 +20,8 @@
 | `probes.py`, `scenarios.py`(판정 함수) | INT-5A |
 | `perf.py`, `report.py`(결과 파일, VALIDATION 절, `record`) | INT-6A |
 | `stack.py`(fetch, build, up, down, logs, 이미지·digest), `demo-*` 명령 | INT-3B |
-| `scenarios.py`(구간 실행), `__main__`의 `run` | INT-5B |
-| 구간 E, `run --mode full` | INT-6B |
+| `run.py`(`run` 실행 순서, 구간 A~D 실행, 수집), `__main__`의 `run` | INT-5B |
+| `run.py`의 구간 E, `run --mode full` | INT-6B |
 
 - `candidate`는 spec 00 6절 표에서 INT-3 명령이지만 `composition.py`에 있고 스택이 필요 없어 INT-2로 옮겼다(D-27). R-3(`shared_contract.revision == contract_ref`)을 쓰므로 INT-1 뒤다.
 - `Check(id, name, passed, detail, measured)`는 여러 모듈이 쓰므로 INT-2가 `report.py`에 먼저 둔다. `report.py`의 나머지는 INT-6A가 채운다.
@@ -177,6 +177,8 @@
 7. 결과 파일의 준비 시간, 구간별 시간, P-1·P-3 최댓값, `docker stats`를 PR 본문에 적는다.
 
 읽을 spec: 03 4~7절, 05 1~6절, 01 6·8절, 06 3절, `DECISIONS.md` D-12·D-14·D-26, `AGREEMENTS.md` I-01~I-04·I-06.
+
+- 구현 중 결정(INT-5B): D-31. `down -v` 뒤 세 검증 포트가 `SO_REUSEADDR` 없이 bind될 때까지 최대 60초 기다리고, 넘으면 `warnings`에 적는다(spec 03 4절 13단계). 구간 실행은 계획의 `scenarios.py`가 아니라 새 모듈 `run.py`에 두었다(`scenarios.py`는 판정 함수만).
 
 - 판정 제한 시간·허용 범위를 바꿔야 통과한다면 멈춘다(acceptance를 약하게 바꾸지 않는다). 판정 기준 변경은 spec 변경 PR로 조율 agent가 정한다.
 - 관찰기 콜백의 센서 검사 시간(1 ms 이하, spec 03 6절)을 결과 파일 `warnings`나 PR 본문에 적는다.

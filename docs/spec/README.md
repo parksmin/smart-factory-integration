@@ -39,7 +39,7 @@
 | `04-contract.md` | 검사 대상 Interface, K-01~K-13, Interface별 필드, 값 관계, 보존, Ground Truth, JPEG 확인 |
 | `05-scenarios.md` | 구간 A~E, E1.x·E2.x·E3.x·EE.x 판정과 제한 시간 |
 | `06-verification.md` | 단위 테스트, P-1~P-4, verify 명령과 시점, CI, 사람 확인 M-01~M-08, PLAN 반영 규칙 |
-| `DECISIONS.md` | 결정 기록 D-01~D-28 |
+| `DECISIONS.md` | 결정 기록 D-01~D-31(D-27·D-28은 계획, D-29~D-31은 구현 중 결정) |
 | `AGREEMENTS.md` | 의존·약속 I-01~I-06, ARCHITECTURE 미결 사항의 해결 위치 |
 | `HUMAN.md` | 사람이 할 일 H-1~H-2 |
 
