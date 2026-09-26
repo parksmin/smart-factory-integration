@@ -29,7 +29,8 @@ steps:
   done: true
 - do: 새 venv에서 make test 통과 확인 뒤 agent/config.yaml verify에 unit 추가, validate.py --remote
   check: A1, A6, A7
-  done: false
+  done: true
+  note: rm -rf .venv 뒤 make test가 venv를 새로 만들고 20개 통과(약 3초, pip 캐시 사용)
 attempts: {}
 evidence: {}
-next_action: 'step 6: 새 venv에서 make test, verify unit 추가'
+next_action: agent.py verify
