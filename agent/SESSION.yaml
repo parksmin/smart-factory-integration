@@ -22,11 +22,14 @@ steps:
 - do: report.py 결과 파일(03 7절, integration_dirty, result 규칙), 요약, VALIDATION 절 렌더링(02
     5절, D-28 P-4 줄, 자리표시 둘)
   check: A2 (test_result_pass_rule, test_validation_section)
-  done: false
+  done: true
+  note: 결과 파일·VALIDATION 절·record가 한 모듈(report.py)이라 step 4~5를 한 commit으로 했다
 - do: 'record: 거부 조건(조합·mode·result·dirty·contract_ref·판정 파일 변경), validation/<run_id>.json
     복사, VALIDATION.md 삽입, __main__ record'
   check: A2 (test_record_*)
-  done: false
+  done: true
+  note: 'step 4와 같은 commit. VALIDATION.md 삽입 위치는 첫 ## 절 앞(제목·설명 아래, 최신이 위). 같은 run_id
+    결과 파일이 이미 있으면 거부'
 - do: tests/test_perf.py, tests/test_report.py(임시 git 저장소), make test, A3 명령
   check: A1, A2, A3
   done: false
