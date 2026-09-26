@@ -10,7 +10,7 @@ steps:
   done: true
 - do: docs/COMPONENT.md 실행·검증 환경 절을 실제 명령과 측정 시간(INT-3B~INT-7 PR 값)으로 교체
   check: A3
-  done: false
+  done: true
 - do: 'make e2e-functional을 COMPOSITION.json으로 직접 실행해 통과 확인(조율 agent 사전 허가, sf-e2e)
     뒤 agent/config.yaml verify에 {name: e2e, run: "make e2e-functional"} 추가, validate.py
     --remote'
@@ -18,4 +18,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 2: COMPONENT.md 실행·검증 환경 절'
+next_action: 'step 3: make e2e-functional 실행 뒤 config.yaml verify e2e 추가'
