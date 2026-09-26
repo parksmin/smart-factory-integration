@@ -8,13 +8,13 @@
 | 항목 | 값 |
 |---|---|
 | Shared 저장소 | `dltndn-personal-project/smart-factory-shared-repository` |
-| `SHARED_CONFIG.json`의 `contract_ref` | `null` (계약 미채택) |
+| `SHARED_CONFIG.json`의 `contract_ref` | `cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8` (INT-1에서 채택. 여덟 Interface 모두 확정, `docs/spec/DECISIONS.md` D-04) |
 | 이 문서가 읽은 Shared ref | `d0c997c97129141d9853a42ce6e0d1f8f7309ae9` (2026-09-27 조회 시점의 `main` head). 첫 초안은 `6bcd2aad8e374a7e96f816051585a49cb5e30f86` 기준이었다 |
 | 읽은 Shared 문서 | `docs/ARCHITECTURE.md`(특히 2, 4.3, 4.4, 5, 7, 8, 14, 19, 19.1절), `docs/INTERFACES.md`, `docs/CONVENTIONS.md` |
 | 읽은 방법 | `agent/core/process/90-shared.md` 2절 방식으로 원격 기본 브랜치 commit을 고정하고 Contents API(`gh api`)로 조회했다. 로컬 `shared-repository/` 폴더는 읽지 않았다 |
 | 맞출 실행 정의 | factory-simulator `main@ee5654d`의 `compose.yaml`, `Dockerfile`, `docs/spec/09-runtime.md`, `docs/spec/AGREEMENTS.md`(A-17 integration 실행 조건). factory-simulator는 완료된 Component이며 integration이 그 실행 방식에 맞춘다 |
 
-`contract_ref`가 null이므로 위 ref는 **참고용**이다. 이 문서의 Topic, 필드, ID 형식 인용은 모두 위 ref 기준이며 계약을 채택하면 다시 대조한다(5.1절).
+위 "읽은 Shared ref"는 이 초안을 쓸 때의 **참고용** ref이며, 이 문서의 Topic, 필드, ID 형식 인용은 모두 그 ref 기준이다. 구현 기준은 채택한 `contract_ref`와 `docs/spec/`이다(`docs/spec/04-contract.md`가 `contract_ref` 본문과 대조했다).
 
 표기 규칙:
 
@@ -450,7 +450,7 @@ GitHub 호스팅 러너에서는 다른 private Component 저장소를 checkout�
 
 ```text
 AGENTS.md, CLAUDE.md, README.md
-SHARED_CONFIG.json          # contract_ref: null, process_ref: 6bcd2aa...
+SHARED_CONFIG.json          # contract_ref: cb6dc3c... (INT-1), process_ref: 6bcd2aa...
 SHARED_ISSUE_STATUS.yaml    # issues: {}
 .github/                    # validate-component.yml, CODEOWNERS(placeholder)
 agent/                      # PLAN(BOOT-1 대기), SESSION, config(verify 비어 있음), LESSONS, core/

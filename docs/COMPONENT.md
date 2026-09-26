@@ -47,7 +47,7 @@ commit하지 않는 경로: `.work/`(Component 소스 checkout, `composition.env
 
 ## 외부 의존과 계약
 
-- Shared 계약: task의 `contract`에 적고 `agent/core/process/90-shared.md` 1절로 `contract_ref` 기준 문서를 읽는다. 현재 `contract_ref`는 null이다. 계약 검사 기준은 여덟 Interface가 모두 확정된 Shared `cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8`이고 INT-1이 이 commit을 `contract_ref`로 채택한다(`docs/spec/DECISIONS.md` D-04, 조율 결정 C-05·C-20).
+- Shared 계약: task의 `contract`에 적고 `agent/core/process/90-shared.md` 1절로 `contract_ref` 기준 문서를 읽는다. `contract_ref`는 여덟 Interface가 모두 확정된 Shared `cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8`이다(INT-1에서 채택). 계약 검사 기준도 이 commit이다(`docs/spec/DECISIONS.md` D-04, 조율 결정 C-05·C-20).
 - 다른 Component의 실행 조건·관찰 지점·측정 출력과 integration의 약속은 `docs/spec/AGREEMENTS.md` I-01~I-06이다. 원본은 각 Component spec의 AGREEMENTS(simulator A-17, PdM A-05·A-06, vision V-04~V-07, operations A-08~A-11)다.
 - 그 외 의존: 네 Component 저장소(private, 루트 `Dockerfile`, operations `db/schema.sql`, PdM `models/v1/report/metrics.json`), Docker Desktop(Docker 28, Compose v2), Infra 이미지 `eclipse-mosquitto:2.1.2-alpine`·`timescale/timescaledb:2.30.1-pg17`, Python 3.12, paho-mqtt 2.1.0, pytest 9.1.1, GNU Make, `gh` 인증(`gh auth git-credential`로 private 저장소 clone), 인터넷(첫 빌드).
 
