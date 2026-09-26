@@ -1,5 +1,5 @@
 task: INT-8
-phase: plan
+phase: execute
 base_commit: 940f750c77ba9792f2abf19e8d3e4a7898d06b2f
 started_at: '2026-09-26T22:58:30Z'
 steps:
@@ -7,7 +7,7 @@ steps:
     명령 표(spec 03 2절), 시연 순서 요약(spec 00 3절), 조합 갱신 절차(spec 02 4절), COMPOSITION.json·VALIDATION.md
     설명, agent 작업 방법(AGENTS.md). 템플릿 설명 삭제'
   check: A2
-  done: false
+  done: true
 - do: docs/COMPONENT.md 실행·검증 환경 절을 실제 명령과 측정 시간(INT-3B~INT-7 PR 값)으로 교체
   check: A3
   done: false
@@ -18,4 +18,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 1: README.md 교체'
+next_action: 'step 2: COMPONENT.md 실행·검증 환경 절'
