@@ -32,14 +32,14 @@
 
 | 파일 | 내용 |
 |---|---|
-| `00-overview.md` | 목표, 완료 정의(C-01~C-08), 시스템 5분 시연, 범위, 구현 순서(M1~M4) |
+| `00-overview.md` | 목표, 완료 정의(C-01~C-08), 시스템 5분 시연, 범위, 구현 순서(M1~M4, 계획에서 M1~M5로 재구성 D-27) |
 | `01-stack.md` | 서비스 표, `compose.yaml` 전문, Mosquitto 설정, DB·DDL, 소스 checkout·빌드, 프로젝트 이름과 포트, 시연 스택, 자원 |
 | `02-composition.md` | `COMPOSITION.json` 규칙 R-1~R-4, 후보 조합, 갱신 절차, 기록 형식, `contract_ref` 채택, 정적 검사 S-1~S-5 |
 | `03-harness.md` | 원칙, 명령과 `Makefile`, 패키지 구조, 실행 순서(R-x), 자극·조회 수단, 관찰기, 결과 파일 |
 | `04-contract.md` | 검사 대상 Interface, K-01~K-13, Interface별 필드, 값 관계, 보존, Ground Truth, JPEG 확인 |
 | `05-scenarios.md` | 구간 A~E, E1.x·E2.x·E3.x·EE.x 판정과 제한 시간 |
 | `06-verification.md` | 단위 테스트, P-1~P-4, verify 명령과 시점, CI, 사람 확인 M-01~M-08, PLAN 반영 규칙 |
-| `DECISIONS.md` | 결정 기록 D-01~D-26 |
+| `DECISIONS.md` | 결정 기록 D-01~D-27 |
 | `AGREEMENTS.md` | 의존·약속 I-01~I-06, ARCHITECTURE 미결 사항의 해결 위치 |
 | `HUMAN.md` | 사람이 할 일 H-1~H-2 |
 
