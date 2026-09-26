@@ -23,7 +23,7 @@ steps:
   done: true
 - do: make static, validate.py --remote 확인
   check: A1, A4
-  done: false
+  done: true
 attempts: {}
 evidence: {}
-next_action: 'step 5: make static, validate.py --remote'
+next_action: agent.py verify
