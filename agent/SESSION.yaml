@@ -33,7 +33,7 @@ steps:
   note: 센서 수신 기록(파싱+요약) 한 건 약 0.6 ms(이 맥, 500회 평균)
 - do: make test, A4 명령
   check: A1, A4
-  done: false
+  done: true
 attempts: {}
 evidence: {}
-next_action: phase execute 후 step 2
+next_action: agent.py verify
