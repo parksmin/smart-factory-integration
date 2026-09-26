@@ -26,10 +26,10 @@ steps:
   done: true
 - do: report.py에 Check dataclass만 둔다
   check: A1
-  done: false
+  done: true
 - do: 새 venv에서 make test 통과 확인 뒤 agent/config.yaml verify에 unit 추가, validate.py --remote
   check: A1, A6, A7
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 5: report.py Check dataclass'
+next_action: 'step 6: 새 venv에서 make test, verify unit 추가'
