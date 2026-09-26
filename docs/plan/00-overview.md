@@ -104,11 +104,11 @@ BOOT-1 (done) ─▶ INT-1 ─▶ INT-2 ─▶ INT-3A ─┬─▶ INT-4 ─▶ 
 |---|---|---|
 | C-01 | `make test`, `make static`, CI `Integration Static / static` | INT-2(A1 `make test`, A7 verify `unit`), INT-3A(A1 `make static`, A6 CI 워크플로, A7 verify `static`), M2 task의 이름 붙은 테스트, verify `unit`·`static`. CI 통과는 INT-3A PR부터 merge 조건(`README.md` 6절) |
 | C-02 | `make e2e-functional`이 고정 commit 빌드로 `--wait` 180초·`/readyz` 60초 | INT-3B(A3 시연 스택 기동·`/readyz`), INT-5B(A1·A2 R-1~R-7), INT-8 뒤 verify `e2e` |
-| C-03 | 같은 실행에서 K-01~K-13 통과 | INT-4(A2 단위), INT-5B(A2 결과 파일의 K 검사), INT-7(S-5가 가리키는 결과 파일) |
-| C-04 | 같은 실행에서 E2E-1~3 모든 단계 통과 | INT-5A(A2 단위), INT-5B(A2 E1.x·E2.x·E3.x) |
-| C-05 | `make e2e`에서 P-1·P-2·P-3 통과, P-4 기록 | INT-6A(A2 단위), INT-6B(A1 `make e2e`, A2 EE.x·P-4), INT-7(`full`·`pass` 결과 파일, S-5) |
+| C-03 | 같은 실행에서 K-01~K-13 통과 | INT-4(A2 단위), INT-5B(A2 결과 파일의 K 검사), INT-7(A6 기록한 조합의 결과 파일) |
+| C-04 | 같은 실행에서 E2E-1~3 모든 단계 통과 | INT-5A(A2 단위), INT-5B(A2 E1.x·E2.x·E3.x), INT-7(A6) |
+| C-05 | `make e2e`에서 P-1·P-2·P-3 통과, P-4 기록 | INT-6A(A2 단위), INT-6B(A1 `make e2e`, A2 EE.x·P-4), INT-7(A1 S-5, A6 EE.x·P-x·P-4) |
 | C-06 | `contract_ref` = `cb6dc3c…`, 검사 코드 기준 표기 일치 | INT-1(A1·A2), INT-3A(S-1을 포함한 A1 `make static`), verify `static` |
-| C-07 | main의 `COMPOSITION.json`, 같은 조합의 `pass` 결과 파일·`VALIDATION.md`, `validate.py --remote`·`make static` | INT-7(A1~A5) |
+| C-07 | main의 `COMPOSITION.json`, 같은 조합의 `pass` 결과 파일·`VALIDATION.md`, `validate.py --remote`·`make static` | INT-7(A1~A6) |
 | C-08 | 시스템 5분 시연 | HUM-1(M01~M08) |
 
 한 번 들어간 verify 명령은 이후 모든 task에서 돈다. 그래서 C-01·C-06(`unit`, `static`)은 INT-3A 뒤, C-02~C-04(`e2e` = `make e2e-functional`)는 INT-8 뒤의 모든 변경에서 다시 확인된다.

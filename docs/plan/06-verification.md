@@ -88,7 +88,7 @@
 1. `perf.py` P-1: `latency_report` JSON + 관찰기 PR 수 + (full) 구간 E PR 수로 판정, `metrics.P-1`. → A2
 2. P-2: `models/v1/report/metrics.json`(PdM 05 7절 형식) 읽기, `binary.f1 ≥ 0.80`, `binary.positive`, `model_version` 대조. 예시 파일 fixture. → A2
 3. P-3: 스냅숏 폴러(0.2초 간격, 이전 요청 뒤, 시계·HTTP 주입), 이벤트 종류별 반영 조건(spec 06 3.3절 표), `D`, `r_max`, 10초 미반영 = ∞. P-4 백분위(nearest-rank, 소수 1자리). → A2
-4. `report.py`: 결과 파일(spec 03 7절 형식, `integration_dirty`, `composition` 원문, `result` 규칙), 요약 출력, VALIDATION 절 렌더링(spec 02 5절, 자리표시 두 개). → A2
+4. `report.py`: 결과 파일(spec 03 7절 형식, `integration_dirty`, `composition` 원문, `result` 규칙), 요약 출력, VALIDATION 절 렌더링(spec 02 5절, P-4 줄은 세 값의 p50/p95/max(D-28), 자리표시 두 개). → A2
 5. `record`: 거부 조건(조합 불일치, `mode`, `result`, `integration_dirty`, `contract_ref`, `integration_commit` 이후 판정 파일 변경. 판정 파일 목록은 INT-3A S-5의 상수), `validation/<run_id>.json` 복사, `VALIDATION.md` 첫 제목 아래 삽입(없으면 제목과 한 줄 설명으로 생성), `__main__`의 `record`. → A2
 6. `tests/test_perf.py`, `tests/test_report.py`(임시 git 저장소로 `integration_commit` 확인). `make test`. → A1, A3
 
@@ -132,7 +132,12 @@
         check: {type: command, run: ".venv/bin/python -m pytest -q tests/test_run.py::test_full_mode_schedule"}
       - id: A4
         text: 실행이 끝나면 sf-e2e 프로젝트의 컨테이너와 볼륨이 남지 않는다
-        check: {type: command, run: "test -z \"$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e)\" && test -z \"$(docker volume ls -q --filter label=com.docker.compose.project=sf-e2e)\""}
+        check:
+          type: command
+          run: |
+            c=$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            v=$(docker volume ls -q --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            test -z "$c" && test -z "$v"
     size: M
 ```
 

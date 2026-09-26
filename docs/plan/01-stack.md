@@ -143,14 +143,15 @@
               curl -fsS --max-time 2 http://127.0.0.1:8000/healthz >/dev/null && curl -fsS --max-time 2 http://127.0.0.1:8080/readyz >/dev/null || rc=1
             fi
             make demo-down || rc=1
-            test -z "$(docker ps -aq --filter label=com.docker.compose.project=smart-factory)" || rc=1
+            left=$(docker ps -aq --filter label=com.docker.compose.project=smart-factory) || rc=1
+            test -z "$left" || rc=1
             exit "$rc"
     size: M
 ```
 
 단계 개요:
 1. `stack.py` fetch(spec 01 5절: credential helper 인자, clone 또는 fetch, `checkout --force --detach`, `clean -ffdxq`, `rev-parse` 확인, `merge-base --is-ancestor <rev> origin/main`, `Dockerfile`·`db/schema.sql` 확인)와 `composition.env` 쓰기, build(`docker compose … build`). 모두 실행 함수 주입. `tests/test_stack.py`. → A1
-2. up(`-d --wait --wait-timeout 180`), down(`-v`), logs, 컨테이너 이미지·ID, Infra 이미지 digest 조회 함수. 뒤 task(INT-5B)가 쓴다. → A1
+2. up(`-d --wait --wait-timeout 180`), down(`-v`), 서비스 로그 저장, 컨테이너 이미지·ID, Infra 이미지 digest, `docker stats --no-stream` 조회 함수. 뒤 task(INT-5B)는 조립만 하도록 여기서 만든다(계획 Codex 리뷰 5번). → A1
 3. `__main__`의 `fetch`, `build`, `demo-up`(fetch·build → `smart-factory` up → `/readyz` 200까지 60초 → 두 주소 출력), `demo-down`, `demo-watch`(spec 01 7절 명령), `Makefile` 대상. → A1
 4. **멈추고 조율 agent에 알린다**(`README.md` 5절, 첫 빌드와 기본 포트 1883·8000·8080 사용). 허가를 받으면 A2·A3을 실행한다. 컨테이너가 뜨지 않으면 로그로 원인을 나눈다: integration 실행 정의의 문제는 고치고, 다른 Component의 문제는 고치지 않고 멈춘다. 끝나면 조율 agent에 알린다. → A2, A3
 5. 첫 빌드 시간, 두 번째 빌드 시간(캐시), `up --wait` 시간, `docker stats --no-stream` 한 번을 PR 본문에 적는다(spec 01 8절의 첫 기록).

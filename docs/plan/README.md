@@ -9,7 +9,7 @@
 2. 계획 파일은 사람이 읽는 원본이고, `agent/PLAN.yaml`은 도구(`agent.py`)가 실행하는 사본이다. 두 곳의 task 블록(id, milestone, type, owner, title, why, depends_on, contract, scope, acceptance, size)과 milestone 블록은 같아야 한다.
 3. 다르면 **PLAN.yaml이 이긴다**. 발견한 agent는 작업을 계속하고 PR 본문에 차이를 적는다. 조율 agent가 계획 파일을 PLAN.yaml에 맞게 고친다.
 4. 계획 파일의 단계 개요와 "읽을 spec"은 PLAN.yaml에 없다. `20-plan.md`에서 `SESSION.yaml` steps를 쓸 때 출발점으로 쓴다(8개 이하).
-5. 설계 결정은 `docs/spec/DECISIONS.md` 하나에 둔다. 이 계획의 결정은 D-27(task 분해와 단계 재구성, 스택 실행 허가)이다. 절차 근거는 spec D-01~D-05와 조율 결정 C-01·C-05·C-06·C-07·C-09·C-11·C-15·C-22~C-25다.
+5. 설계 결정은 `docs/spec/DECISIONS.md` 하나에 둔다. 이 계획의 결정은 D-27(task 분해와 단계 재구성, 스택 실행 허가)과 D-28(VALIDATION 절의 P-4, Codex 리뷰 반영)이다. 절차 근거는 spec D-01~D-05와 조율 결정 C-01·C-05·C-06·C-07·C-09·C-11·C-15·C-22~C-25다.
 
 ## 2. task → 계획 파일 → spec
 

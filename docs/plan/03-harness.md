@@ -131,22 +131,33 @@
             sys.exit(0 if ok else 1)
             PY
       - id: A3
-        text: 검증 포트(21883)가 다른 프로세스에 쓰이고 있으면 run이 아무것도 띄우지 않고 종료 코드 2로 끝난다 (spec 03 4절 2단계)
+        text: 검증 포트 21883·28000·28080 중 하나라도 다른 프로세스가 쓰고 있으면 run이 아무것도 띄우지 않고 종료 코드 2로 끝나고 그 포트를 출력에 적는다 (spec 03 4절 2단계, 세 포트 각각)
         check:
           type: command
           run: |
             make candidate >/dev/null || exit 1
-            python3 -c "import socket, time; s = socket.socket(); s.bind(('127.0.0.1', 21883)); s.listen(); time.sleep(60)" &
-            pid=$!
-            sleep 1
-            PYTHONPATH=src .venv/bin/python -m sf_integration run --mode functional --composition .work/composition.candidate.json
-            rc=$?
-            kill "$pid"
-            echo "exit code: $rc"
-            test "$rc" -eq 2 && test -z "$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e)"
+            d=$(mktemp -d) || exit 1
+            for port in 21883 28000 28080; do
+              python3 -c "import socket, sys, time; s = socket.socket(); s.bind(('127.0.0.1', int(sys.argv[1]))); s.listen(); open(sys.argv[2], 'w').close(); time.sleep(120)" "$port" "$d/ready-$port" &
+              pid=$!
+              for i in 1 2 3 4 5 6 7 8 9 10; do [ -f "$d/ready-$port" ] && break; sleep 0.5; done
+              [ -f "$d/ready-$port" ] || { kill "$pid"; echo "could not bind $port"; exit 1; }
+              PYTHONPATH=src .venv/bin/python -m sf_integration run --mode functional --composition .work/composition.candidate.json > "$d/out-$port" 2>&1
+              rc=$?
+              kill "$pid"
+              echo "port $port exit code: $rc"
+              [ "$rc" -eq 2 ] && grep -q "$port" "$d/out-$port" || { cat "$d/out-$port"; exit 1; }
+              left=$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e) || exit 1
+              test -z "$left" || exit 1
+            done
       - id: A4
         text: 실행이 끝나면 sf-e2e 프로젝트의 컨테이너와 볼륨이 남지 않는다 (down -v)
-        check: {type: command, run: "test -z \"$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e)\" && test -z \"$(docker volume ls -q --filter label=com.docker.compose.project=sf-e2e)\""}
+        check:
+          type: command
+          run: |
+            c=$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            v=$(docker volume ls -q --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            test -z "$c" && test -z "$v"
       - id: A5
         text: 실행 순서 단위 테스트가 통과한다 (주입한 stack·관찰기로 예외에도 down -v, 중단 시 result fail·aborted 기록, 실패한 단계 뒤 구간 미실행)
         check: {type: command, run: ".venv/bin/python -m pytest -q tests/test_run.py::test_teardown_always_runs tests/test_run.py::test_abort_writes_failed_result tests/test_run.py::test_stops_after_failed_phase"}
@@ -156,12 +167,12 @@
     size: M
 ```
 
-단계 개요:
-1. `run` 뼈대(spec 03 4절 1·2·13단계): `run_id`, `.work/runs/<run_id>/`, 조합 읽기·검증, `.work/composition.env`를 조합으로 먼저 쓴 뒤 `sf-e2e` `down -v`(env 파일 없이는 compose가 `*_REV`에서 실패한다), 포트 확인, 종료 코드 0/1/2, `finally`의 `down -v`, 예외·Ctrl-C 시 `aborted`. `tests/test_run.py`(stack·관찰기·시계 주입). → A3, A5
-2. 준비(3~8단계): fetch·build(R-1), `up -d --wait --wait-timeout 180`(R-2), 관찰기 연결·SUBACK 10초, `/readyz` 60초(R-3), `/healthz` `commit`(R-4), 안정 상태 30초(R-5), 실행 이미지 확인(R-6), 관찰기 끊김(R-7), 스냅숏 폴러 시작.
-3. 구간 A~D 실행: `probes`로 자극·조회하고 INT-5A 판정 함수로 판정한다. 실패한 단계 뒤 구간은 "실행 안 됨(앞 단계 실패)"으로 남긴다(D-26). → A5
-4. 수집(10·11단계): retained 확인(K-13), K 검사 전체, PdM 로그 → `latency_report`(P-1), P-2 파일, P-3, 서비스 로그, 이미지 ID·Infra digest, `docker stats --no-stream`, `environment`.
-5. 결과 파일(`report.py`, INT-6A)과 요약 출력, `Makefile` `e2e-functional`. `make test`. → A6
+단계 개요(8개 이하. 컨테이너 로그·이미지 ID·Infra digest·`docker stats` 조회는 INT-3B `stack.py`, PdM `latency_report` 파이프와 재조회는 INT-5A `probes.py`, 결과 파일·P 계산은 INT-6A가 이미 만든 것을 조립만 한다):
+1. `run` 뼈대(spec 03 4절 1·2·13단계): `run_id`, `.work/runs/<run_id>/`, 조합 읽기·검증, `.work/composition.env`를 조합으로 먼저 쓴 뒤 `sf-e2e` `down -v`(env 파일 없이는 compose가 `*_REV`에서 실패한다), 세 포트 확인(사용 중인 포트를 출력), 종료 코드 0/1/2, `finally`의 `down -v`, 예외·Ctrl-C 시 `aborted`. `tests/test_run.py`(stack·관찰기·시계 주입). → A3, A5
+2. 준비(3~8단계): fetch·build(R-1), `up --wait`(R-2), 관찰기 연결·SUBACK 10초, `/readyz`(R-3), `/healthz` `commit`(R-4), 안정 상태(R-5), 실행 이미지(R-6), 관찰기 끊김(R-7), 스냅숏 폴러 시작.
+3. 구간 A·B 실행: `probes`로 자극·조회, INT-5A 판정 함수로 판정. 실패한 단계 뒤 구간은 "실행 안 됨(앞 단계 실패)"(D-26). → A5
+4. 구간 C·D 실행(같은 방식). → A5
+5. 수집과 결과(10~12단계): retained 확인(K-13), K 검사 전체, P-1(`latency_report`)·P-2·P-3, 서비스 로그·이미지·digest·`docker stats`를 결과 파일(INT-6A `report.py`)로. 요약 출력, `Makefile` `e2e-functional`, `make test`. → A6
 6. **멈추고 조율 agent에 알린다**(`README.md` 5절). 허가를 받으면 A1~A4를 실행한다. 실패는 결과 파일 `detail`로 원인을 나눈다: 검증 도구의 결함이면 고친다. 다른 Component의 동작이면 고치지 않고 멈춘다(stops `contract` 또는 `scope`, 재현 근거와 함께). 끝나면 조율 agent에 알린다. → A1~A4
 7. 결과 파일의 준비 시간, 구간별 시간, P-1·P-3 최댓값, `docker stats`를 PR 본문에 적는다.
 

@@ -117,6 +117,29 @@
                     print(comp["name"], rev[:12], cmp.stdout.strip(), task, status)
             sys.exit(0 if ok else 1)
             PY
+      - id: A6
+        text: COMPOSITION.json과 같은 조합의 validation 결과 파일에 R-1~R-7, K-01~K-13, E1.1~E1.5, E2.1~E2.8, E3.1~E3.13, EE.1~EE.4, P-1~P-3이 모두 통과로 있고 metrics.P-4가 있으며, VALIDATION.md 첫 절이 P-1·P-2·P-3·P-4 값을 적는다 (C-03~C-05를 기록한 조합 자체에서 확인)
+        check:
+          type: command
+          run: |
+            python3 - <<'PY'
+            import glob, json, re, sys
+            comp = json.load(open("COMPOSITION.json"))
+            need = ({"R-%d" % i for i in range(1, 8)} | {"K-%02d" % i for i in range(1, 14)} | {"E1.%d" % i for i in range(1, 6)}
+                    | {"E2.%d" % i for i in range(1, 9)} | {"E3.%d" % i for i in range(1, 14)} | {"EE.%d" % i for i in range(1, 5)} | {"P-1", "P-2", "P-3"})
+            hits = [f for f in sorted(glob.glob("validation/*.json")) if json.load(open(f)).get("composition") == comp]
+            if not hits:
+                sys.exit("no validation file for COMPOSITION.json")
+            r = json.load(open(hits[-1]))
+            checks = {c["id"]: c["passed"] for c in r["checks"]}
+            text = open("VALIDATION.md", encoding="utf-8").read()
+            first = re.split(r"^## ", text, flags=re.M)[1] if "\n## " in "\n" + text else ""
+            ok = (r["mode"] == "full" and r["result"] == "pass" and all(checks.get(i) is True for i in need)
+                  and all(checks.values()) and bool(r["metrics"].get("P-4"))
+                  and first.startswith(r["run_id"]) and all(k in first for k in ("P-1", "P-2", "P-3", "P-4")))
+            print(hits[-1], "missing:", sorted(i for i in need if checks.get(i) is not True))
+            sys.exit(0 if ok else 1)
+            PY
     size: S
 ```
 
@@ -124,7 +147,7 @@
 1. 착수 조건을 확인한다: A5 스크립트를 각 Component `main`의 현재 commit으로 돌려 보면 된다(`make candidate` 뒤 `.work/composition.candidate.json`으로). 완료 기록이 없는 Component가 있으면 시작하지 않고 멈춘다.
 2. `make candidate` 결과를 `COMPOSITION.json`으로 복사하고 commit한다(도구 형식 그대로, spec 02 1절). `agent/SESSION.yaml`까지 commit해 작업 트리를 깨끗하게 둔다(`integration_dirty`가 false여야 `record`가 받는다, spec 03 7절). → A2, A5
 3. **멈추고 조율 agent에 알린다**(`README.md` 5절). 허가를 받으면 `make e2e`(약 9분)를 실행한다. 실패하면 `COMPOSITION.json`을 main에 올리지 않는다: 실패한 검사 ID, `result.json`의 `detail`, 재현 명령을 draft PR과 조율 agent 보고에 적고 멈춘다(spec 02 4절, stops `repeated-failure` 또는 원인이 다른 Component면 조율 agent가 판단). 끝나면 조율 agent에 끝났다고 알린다.
-4. `python -m sf_integration record .work/runs/<run_id>/result.json`(= `PYTHONPATH=src .venv/bin/python -m sf_integration record …`)으로 `validation/<run_id>.json`과 `VALIDATION.md` 첫 절을 만든다. → A3
+4. `python -m sf_integration record .work/runs/<run_id>/result.json`(= `PYTHONPATH=src .venv/bin/python -m sf_integration record …`)으로 `validation/<run_id>.json`과 `VALIDATION.md` 첫 절을 만든다. → A3, A6
 5. `VALIDATION.md` 절의 자리표시 두 개를 채운다: "연관 Shared Issue"는 `SHARED_ISSUE_STATUS.yaml`에 기록된 ID(없으면 "없음"), "실패 시 복구"는 "없음(첫 검증 조합)". commit. → A1
 6. `make static`, `validate.py --remote`. → A1, A4
 
@@ -135,6 +158,6 @@
 
 ## 3. 조합 갱신 task (INT-7 뒤)
 
-Component의 새 main commit을 조합에 넣을 때, `contract_ref`를 바꿀 때, 교차 Component 문제의 수정을 확인할 때 조율 agent가 추가한다(spec 02 4절). 형식은 INT-7과 같다: ID `COMP-<번호>`, milestone M4(HUM-1 수정 확인이면 M5), `type: chore`, 선행은 직전 조합 task, scope `[COMPOSITION.json, VALIDATION.md, validation/**]`, acceptance는 INT-7의 A1~A5(A5의 task 목록은 그 시점 각 Component의 마지막 agent task로 바꾼다). 단계 5의 "실패 시 복구"에는 직전 검증 조합의 integration commit과 `run_id`를 적는다.
+Component의 새 main commit을 조합에 넣을 때, `contract_ref`를 바꿀 때, 교차 Component 문제의 수정을 확인할 때 조율 agent가 추가한다(spec 02 4절). 형식은 INT-7과 같다: ID `COMP-<번호>`, milestone M4(HUM-1 수정 확인이면 M5), `type: chore`, 선행은 직전 조합 task, scope `[COMPOSITION.json, VALIDATION.md, validation/**]`, acceptance는 INT-7의 A1~A6(A5의 task 목록은 그 시점 각 Component의 마지막 agent task로 바꾼다). 단계 5의 "실패 시 복구"에는 직전 검증 조합의 integration commit과 `run_id`를 적는다.
 
 `contract_ref`를 바꾸는 갱신은 spec 02 6절 (1)~(4)를 한 task·한 PR에서 한다(`SHARED_CONFIG.json`, `CONTRACT_REF`, `COMPOSITION.json` `shared_contract.revision`이 하나라도 따로 바뀌면 S-1·S-4가 실패한다). scope는 `SHARED_CONFIG.json`, `src/**`, `tests/**`, `docs/spec/04-contract.md`, `docs/spec/DECISIONS.md`, `COMPOSITION.json`, `VALIDATION.md`, `validation/**`이고, 검사 코드 변경을 모두 commit한 뒤 `make e2e`를 실행해야 `record`가 받는다(spec 02 5절 1번). 조합 갱신 PR에 검사 코드가 섞이는 유일한 경우이며 spec 02 6절이 정한 것이다.
