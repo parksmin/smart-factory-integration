@@ -17,10 +17,12 @@ steps:
 - do: docs/ARCHITECTURE.md 0절(contract_ref 행과 바로 아래 null 문장)과 docs/COMPONENT.md 외부
     의존 절의 contract_ref 문장을 채택 사실로 바꾼다
   check: A3
-  done: false
+  done: true
+  note: '계획 파일은 0절 표 한 줄만 바꾸라고 했으나, A3 문장(null 문장이 남지 않음)에 맞추려고 같은 0절의 ''contract_ref가
+    null이므로'' 문장과 12절 파일 트리 주석의 ''contract_ref: null''도 채택 사실로 고쳤다. 나머지 절은 그대로'
 - do: validate.py --remote
   check: A4
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 3: ARCHITECTURE 0절과 COMPONENT 외부 의존 절 갱신'
+next_action: 'step 4: validate.py --remote'
