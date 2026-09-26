@@ -1,5 +1,5 @@
 task: INT-3B
-phase: plan
+phase: execute
 base_commit: af4200f6024736e3a92eccd12ff1587d5b855540
 started_at: '2026-09-26T21:57:56Z'
 steps:
@@ -7,11 +7,13 @@ steps:
     --detach, clean -ffdxq, rev-parse 확인, merge-base --is-ancestor origin/main, Dockerfile·db/schema.sql
     확인, composition.env 쓰기. 실행 함수 주입, tests/test_stack.py'
   check: A1 (test_fetch_commands, test_fetch_rejects_revision_not_on_main, test_fetch_requires_dockerfile_and_schema)
-  done: false
+  done: true
 - do: stack.py build·up(--wait 180)·down(-v)·ps·서비스 로그 저장·컨테이너 이미지 ID·Infra digest·docker
     stats 조회 함수, demo-watch 명령 생성
   check: A1 (test_build_command, test_demo_watch_command)
-  done: false
+  done: true
+  note: step 1과 같은 파일·테스트라 한 commit으로 묶음. 결과 파일용 ps·로그·이미지·digest·stats 조회와 그 파싱 테스트(test_ps_images_stats_parsing,
+    test_save_logs)를 더함
 - do: __main__ fetch·build·demo-up(/readyz 200 60초, 두 주소)·demo-down·demo-watch, Makefile
     대상, make test
   check: A1, make test
@@ -26,4 +28,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 1: stack.py fetch 구현과 테스트'
+next_action: 'step 3: __main__ fetch·build·demo-* 명령과 Makefile 대상'
