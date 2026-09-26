@@ -92,13 +92,15 @@ make e2e-functional COMPOSITION=.work/composition.candidate.json
 - 결과 파일: `validation/<run_id>.json`
 - 환경: <host>, Docker <버전> / Compose <버전>, Docker VM <n> CPU·<GiB> GiB. Infra: `eclipse-mosquitto:2.1.2-alpine@<digest>`, `timescale/timescaledb:2.30.1-pg17@<digest>`
 - 실행 명령: `make e2e` (<started_at> ~ <finished_at>, 로그 `.work/runs/<run_id>/`는 commit하지 않음)
-- 결과: 계약 K <통과>/<전체>, E2E-1·2·3 통과, P-1 최댓값 <ms> ms(<count>개), P-2 F1 <값>, P-3 최댓값 <s>초(r_max <s>초), P-4 참고 p95 <ms> ms
+- 결과: 계약 K <통과>/<전체>, E2E-1·2·3 통과, P-1 최댓값 <ms> ms(<count>개), P-2 F1 <값>, P-3 최댓값 <s>초(r_max <s>초)
+- P-4 참고(판정 없음, p50/p95/max ms): PdM 통합 지연 <p50>/<p95>/<max>, Vision 지연 <p50>/<p95>/<max>, Interlock 지연 CRITICAL→STOP <p50>/<p95>/<max>·STOP→STOPPED <p50>/<p95>/<max>(`06-verification.md` 3.4절)
 - 제외 범위: Vision FPS·mAP@0.5(Shared 4.3 현재 범위), fake renderer 회색 이미지라 실제 렌더링 품질은 검증 대상 아님
 - 연관 Shared Issue: <ID 목록 또는 없음>
 - 릴리스 판단: 사용 가능. 위 조합에서 Shared 2절 성능 기준(현재 범위)과 7절 흐름을 확인했다
 - 실패 시 복구: <직전 검증 조합의 integration commit과 run_id, 첫 조합이면 "없음(첫 검증 조합)">
 ```
 
+- P-4 줄은 `06-verification.md` 3.4절의 세 값 모두를 p50·p95·max로 적는다(`record`가 결과 파일 `metrics.P-4`로 채운다, `DECISIONS.md` D-28).
 - "연관 Shared Issue"와 "실패 시 복구"는 `record`가 자리표시(`<…>`)로 남기고 작업자가 채운다. `make static`은 `<`로 시작하는 자리표시가 최신 절에 남아 있으면 실패한다.
 - 로그(`.work/runs/`)는 commit하지 않는다(크기, 조율 C-00 toy 범위). 결과 파일에 판정에 쓴 값이 모두 있다.
 - `VALIDATION.md`는 첫 기록 때(INT-7) 제목 `# 검증 기록`과 한 줄 설명으로 만든다.

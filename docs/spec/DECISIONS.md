@@ -179,3 +179,18 @@
 - 결정: (a).
 - 이유: 뒤 구간은 앞 구간의 상태(정지, Alarm 이전 상태)를 전제로 판정한다. 전제가 깨진 상태의 판정은 원인을 흐린다. 결과 파일에는 실행하지 못한 단계가 "실행 안 됨(앞 단계 실패)"으로 남는다.
 - 영향: `05-scenarios.md` 1절
+
+## 5. 계획
+
+### D-27 task 분해와 단계 재구성, 스택 실행 허가
+- 문맥: spec 00 6절의 INT-3·INT-5·INT-6은 스택이 필요 없는 부분(단위 테스트, 정적 검사)과 네 Component 이미지로 스택을 띄워야 하는 부분을 함께 담는다. 스택이 필요한 부분은 PdM RUN-1·operations OPS-9A 등이 main에 들어간 뒤에만 할 수 있다(조율 C-06·C-25). 스택 실행과 성능 측정은 다른 Component의 무거운 작업과 겹치면 안 된다(조율 C-22·C-23). INT-8 acceptance 예(`make e2e-functional`)는 같은 task의 verify `e2e`와 같은 명령이다.
+- 선택지: (a) spec 표 그대로 INT-3~INT-6을 한 task씩 두고 다른 Component를 기다림 (b) 스택 필요 여부로 A·B로 나누고 B를 새 milestone에 모음 (c) 가짜 이미지로 먼저 통과
+- 결정: (b). INT-3A(compose·정적 검사·CI) / INT-3B(fetch·build·시연 스택), INT-5A(자극·조회 수단, 판정 함수) / INT-5B(`run`, `e2e-functional`), INT-6A(성능 계산, 결과 파일·`record`) / INT-6B(구간 E, `e2e`). milestone은 M1 계약과 골격(INT-1, INT-2, INT-3A), M2 판정 로직(INT-4, INT-5A, INT-6A), M3 스택 실행(INT-3B, INT-5B, INT-6B), M4 첫 검증 조합(INT-7, INT-8), M5 사람 확인(HUM-1). `candidate`는 `composition.py`에 있고 스택이 필요 없어 INT-2로 옮긴다. INT-1 scope에 `docs/COMPONENT.md`를 더한다(BOOT-1이 쓴 `contract_ref` null 문장을 고치기 위해). INT-8의 `make e2e-functional` acceptance는 verify `e2e` 등록 확인으로 바꾼다(verify가 같은 명령을 실행한다). 스택을 띄우는 명령은 실행 직전 멈추고 조율 agent의 허가를 받는다(`docs/plan/README.md` 5절). (c)는 spec 00 6절이 금지한다.
+- 이유: M1·M2(여섯 task)를 다른 Component를 기다리지 않고 끝낼 수 있고, M3 착수 조건이 phase 경계와 일치해 조율 agent가 phase subagent를 띄울 시점이 분명하다. 판정 로직이 스택 실행 전에 단위 테스트로 굳어 있어, 실제 스택의 실패를 판정 로직과 Component 동작으로 나누기 쉽다.
+- 영향: `00-overview.md` 6절(계획 문장), `06-verification.md` 1·4·7절, `HUMAN.md` H-2, `docs/plan/`
+
+### D-28 VALIDATION 절의 P-4 기록
+- 문맥: `06-verification.md` 3.4절은 P-4(PdM 통합 지연, Vision 지연, Interlock 지연)의 p50·p95·max를 `VALIDATION.md`에 기록하라고 하는데, `02-composition.md` 5절 서식은 "P-4 참고 p95" 한 값만 적었다(계획 Codex 리뷰 2번).
+- 결정: 3.4절을 따른다. 서식에 P-4 줄을 따로 두고 세 값 모두 p50/p95/max로 적는다. `record`가 결과 파일 `metrics.P-4`로 채운다(자리표시가 아니다).
+- 이유: 참고값이라도 기록 위치가 두 곳에서 다르면 구현자가 골라야 한다. 판정이 없으므로 더 많이 적는 쪽이 비용 없이 안전하다.
+- 영향: `02-composition.md` 5절, `docs/plan/06-verification.md` INT-6A, `docs/plan/02-composition.md` INT-7 A6

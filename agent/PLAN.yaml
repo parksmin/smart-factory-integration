@@ -1,5 +1,7 @@
 # 작업 계획. 사람이 PR로 리뷰한다. Agent가 추가하는 milestone과 task에는 proposed: true를 붙이고,
 # 사람이 승인할 때 지운다. 작성법은 agent/core/examples/PLAN.yaml과 agent/core/process/20-plan.md.
+# 2026-09-27 책임자가 채팅으로 이 계획(docs/plan/)을 승인했다(docs/spec/DECISIONS.md D-02, 조율 결정 C-01·C-25). 그래서 M1~M5와 task에 proposed가 없다.
+# task 블록의 원본 설명과 단계 개요는 docs/plan/ 계획 파일에 있고, 두 곳은 같아야 한다(docs/plan/README.md 1절).
 milestones:
   - id: M0
     outcome: 도메인 슬롯을 채워 계획 기반 작업을 시작할 수 있다
@@ -7,6 +9,32 @@ milestones:
       - docs/COMPONENT.md에 미정 표시가 없다
       - agent/config.yaml에 실제로 실행해 본 검증 명령이 있다
       - 사람이 첫 도메인 milestone을 승인했다
+  - id: M1
+    outcome: SHARED_CONFIG.json의 contract_ref가 Shared cb6dc3c이고, 검증 도구 골격(조합 읽기·검증·후보 조합)과 시스템 compose.yaml·Mosquitto 설정이 있으며, 단위 테스트와 정적 검사가 Docker 스택 없이 로컬과 CI에서 통과한다
+    exit_criteria:
+      - SHARED_CONFIG.json의 contract_ref가 cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8이고 validate.py --remote가 통과한다 (C-06)
+      - make test와 make static이 통과하고 GitHub Actions Integration Static / static이 같은 두 명령으로 통과한다 (C-01)
+      - agent/config.yaml verify에 unit과 static이 있다
+  - id: M2
+    outcome: 관찰기, 계약 검사 K-01~K-13, 자극·조회 수단, 구간 A~D와 EE.4 판정, 성능 P-1~P-4 계산, 결과 파일·VALIDATION 절·record가 기록된 메시지와 조회 결과를 받는 함수로 구현되어 Docker 없이 단위 테스트로 확인된다
+    exit_criteria:
+      - make test가 통과하고 test_contract·test_jpeg·test_observer·test_probes·test_scenarios·test_perf·test_report의 이름 붙은 테스트가 그 안에 있다 (C-01, C-03·C-04·C-05의 판정 로직)
+      - 검증 도구 코드에 MQTT 발행이 없고 runtime 의존이 paho-mqtt 하나다 (spec AGREEMENTS I-06, D-06)
+  - id: M3
+    outcome: 네 Component main의 후보 조합으로 검증 도구가 소스 checkout·빌드·기동·관찰·자극·조회·판정·정리를 끝까지 실행하고, 시연 스택 명령이 동작한다
+    exit_criteria:
+      - 후보 조합으로 make demo-up이 두 주소를 출력하고 make demo-down 뒤 smart-factory 프로젝트 컨테이너가 남지 않는다
+      - 후보 조합으로 make e2e-functional과 make e2e가 통과하고 결과 파일의 R·K·E·EE·P 검사가 모두 통과다 (C-02~C-05를 후보 조합에서 확인)
+  - id: M4
+    outcome: 검증을 통과한 첫 조합이 COMPOSITION.json·validation/·VALIDATION.md로 main에 있고, 이후 모든 변경이 verify e2e로 그 조합을 다시 확인하며, README.md가 integration 실행·검증 안내다
+    exit_criteria:
+      - main의 COMPOSITION.json과 같은 조합의 full·pass 결과 파일과 VALIDATION.md 첫 절이 있고 make static(S-4·S-5)과 validate.py --remote가 통과한다 (C-07)
+      - agent/config.yaml verify에 e2e가 있다
+      - README.md에 템플릿 안내가 없다
+  - id: M5
+    outcome: 사람이 시연 스택으로 시스템 5분 시연을 끝까지 진행하고 확인 항목을 통과시켰다
+    exit_criteria:
+      - HUM-1의 M-01~M-08이 모두 통과다 (C-08)
 tasks:
   - id: BOOT-1
     milestone: M0
@@ -25,4 +53,552 @@ tasks:
       - id: A3
         text: 사람이 첫 도메인 milestone과 task 분해를 승인했다
         check: {type: manual, how: "PLAN.yaml에 proposed로 추가한 milestone과 task의 proposed 표시를 사람이 제거한다"}
+    size: M
+  - id: INT-1
+    milestone: M1
+    type: chore
+    title: Shared cb6dc3c를 contract_ref로 채택
+    why: 계약 검사(K-01~K-13)·조합·결과 파일이 여덟 Interface가 모두 확정된 Shared commit 하나를 기준으로 삼아야 한다 (C-06, spec D-04, 조율 결정 C-05·C-20)
+    depends_on: [BOOT-1]
+    scope: [SHARED_CONFIG.json, docs/ARCHITECTURE.md, docs/COMPONENT.md]
+    acceptance:
+      - id: A1
+        text: SHARED_CONFIG.json의 contract_ref가 cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8이고 repository·component·process_ref는 바뀌지 않았다
+        check:
+          type: command
+          run: |
+            test "$(jq -r .contract_ref SHARED_CONFIG.json)" = cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8 || exit 1
+            test "$(jq -r '.repository + " " + .component + " " + .process_ref' SHARED_CONFIG.json)" = 'dltndn-personal-project/smart-factory-shared-repository integration 6bcd2aad8e374a7e96f816051585a49cb5e30f86'
+      - id: A2
+        text: 90-shared.md 1절 명령으로 contract_ref의 docs/ARCHITECTURE.md·CONVENTIONS.md·INTERFACES.md를 읽을 수 있고, INTERFACES Interface 목록의 factory/ Topic 행 여덟 개가 모두 확정이다
+        check:
+          type: command
+          run: |
+            repo=$(jq -er '.repository | strings | select(test("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"))' SHARED_CONFIG.json) || exit 1
+            sha=$(jq -er '.contract_ref | strings | select(test("^[0-9a-fA-F]{40}$"))' SHARED_CONFIG.json) || exit 1
+            f=$(mktemp) || exit 1
+            for d in ARCHITECTURE CONVENTIONS INTERFACES; do
+              gh api --method GET "repos/$repo/contents/docs/$d.md" -f ref="$sha" -H 'Accept: application/vnd.github.raw+json' > "$f" && test -s "$f" || exit 1
+            done
+            n=$(grep -cE '^\| [^|]+ \| `factory/[^`]+` \|.*\| 확정 \|$' "$f")
+            echo "confirmed topics: $n"
+            test "$n" -eq 8
+      - id: A3
+        text: docs/ARCHITECTURE.md 0절 표와 docs/COMPONENT.md 외부 의존 절이 채택한 commit을 적고, contract_ref가 null이라는 문장이 두 파일에 남아 있지 않다
+        check:
+          type: command
+          run: |
+            grep -qF cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8 docs/ARCHITECTURE.md || exit 1
+            ! grep -qF '`null` (계약 미채택)' docs/ARCHITECTURE.md || exit 1
+            grep -qF cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8 docs/COMPONENT.md || exit 1
+            ! grep -qF '현재 `contract_ref`는 null' docs/COMPONENT.md
+      - id: A4
+        text: 저장소 검사가 원격 비교까지 통과한다
+        check: {type: command, run: "python3 agent/core/tools/validate.py --remote"}
+    size: S
+  - id: INT-2
+    milestone: M1
+    type: feature
+    title: 검증 도구 골격, 조합 읽기·검증·후보 조합, make test
+    why: 모든 검사와 명령이 같은 venv·패키지·시각 함수·조합 검증 위에서 돌아야 하고, 판정 로직을 Docker 없이 단위 테스트할 기반이 필요하다 (C-01, spec 03 1~3절, 02 1~3절, D-06·D-07)
+    depends_on: [INT-1]
+    scope: [src/**, tests/**, pyproject.toml, requirements.txt, requirements-dev.txt, Makefile, .gitignore, agent/config.yaml, docs/spec/02-composition.md, docs/spec/03-harness.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: make test가 Python 3.12 venv를 만들고 단위 테스트를 통과한다
+        check: {type: command, run: "make test"}
+      - id: A2
+        text: timefmt(CONVENTIONS 정규식 통과·거부, parse_ms·iso_ms 왕복)와 composition(올바른 예 통과, R-1~R-3 위반별 실패 이유, composition.env 네 줄, 주입한 gh 응답으로 쓴 candidate) 테스트가 있고 통과한다 (spec 06 2절)
+        check:
+          type: command
+          run: |
+            .venv/bin/python -m pytest -q tests/test_timefmt.py::test_timestamp_pattern tests/test_timefmt.py::test_parse_and_format_roundtrip tests/test_composition.py::test_valid_composition_passes tests/test_composition.py::test_rule_violations_fail tests/test_composition.py::test_composition_env_lines tests/test_composition.py::test_candidate_from_injected_gh
+      - id: A3
+        text: make candidate가 네 Component main의 현재 commit과 SHARED_CONFIG.json의 계약으로 spec 02 1절 형식의 .work/composition.candidate.json을 쓴다
+        check:
+          type: command
+          run: |
+            make candidate || exit 1
+            jq -e --arg ref "$(jq -r .contract_ref SHARED_CONFIG.json)" '
+              (keys_unsorted == ["shared_contract", "components"])
+              and .shared_contract == {"repository": "dltndn-personal-project/smart-factory-shared-repository", "revision": $ref}
+              and ([.components[].name] == ["factory-simulator", "predictive-maintenance", "vision-inspection", "factory-operations"])
+              and ([.components[].repository] == ["dltndn-personal-project/smart-factory-simulator", "dltndn-personal-project/smart-factory-pdm", "dltndn-personal-project/smart-factory-vision-inspection", "dltndn-personal-project/smart-factory-operations"])
+              and all(.components[]; (keys_unsorted == ["name", "repository", "revision"]) and (.revision | test("^[0-9a-f]{40}$")))' .work/composition.candidate.json
+      - id: A4
+        text: 의존 파일과 pytest 설정이 spec 03 2절과 같다 (직접 의존만 == 고정, runtime은 paho-mqtt 하나)
+        check:
+          type: command
+          run: |
+            test "$(grep -v '^[[:space:]]*$' requirements.txt)" = 'paho-mqtt==2.1.0' || exit 1
+            grep -qxF -- '-r requirements.txt' requirements-dev.txt && grep -qxF 'pytest==9.1.1' requirements-dev.txt || exit 1
+            grep -qF 'pythonpath = ["src"]' pyproject.toml && grep -qF 'testpaths = ["tests"]' pyproject.toml && grep -qF 'addopts = "--strict-markers"' pyproject.toml
+      - id: A5
+        text: .gitignore에 spec 03 2절 항목이 있고 .work/와 .venv/가 git에 들어가지 않는다
+        check:
+          type: command
+          run: |
+            for p in .venv/ '**/__pycache__/' .pytest_cache/ .work/ .env; do grep -qxF "$p" .gitignore || { echo "missing $p"; exit 1; }; done
+            test -z "$(git ls-files .work .venv)"
+      - id: A6
+        text: 테스트가 건너뛰기로 통과하지 않는다 (spec 06 1절, pytest skip 금지)
+        check: {type: command, run: "! grep -rnE 'pytest\\.skip|mark\\.skip|skipif|importorskip' tests"}
+      - id: A7
+        text: agent/config.yaml verify에 spec 06 4절의 unit 명령이 그대로 있다
+        check: {type: command, run: "python3 -c \"import sys, yaml; v = yaml.safe_load(open('agent/config.yaml'))['verify']; sys.exit(0 if {'name': 'unit', 'run': 'make test'} in v else 1)\""}
+    size: M
+  - id: INT-3A
+    milestone: M1
+    type: feature
+    title: 시스템 compose 정의, 정적 검사 check-static, CI 워크플로
+    why: 시연과 검증이 같은 실행 정의를 쓰고, 그 정의가 Component 실행 조건과 K-12 조건을 지키는지, 조합·계약·기록이 서로 맞는지를 스택 없이 모든 PR에서 확인해야 한다 (C-01, C-06, spec 01 1~3·6절, 02 7절, 06 5절, D-09·D-11·D-19)
+    depends_on: [INT-2]
+    scope: [compose.yaml, docker/**, .env.example, src/**, tests/**, Makefile, .github/workflows/integration-static.yml, agent/config.yaml, docs/spec/01-stack.md, docs/spec/02-composition.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: make static이 통과한다 (S-1 contract_ref와 CONTRACT_REF 일치, S-2 compose 해석, S-3 서비스별 환경 변수·마운트·포트. COMPOSITION.json이 없으므로 S-4·S-5는 해당 없음으로 통과)
+        check: {type: command, run: "make static"}
+      - id: A2
+        text: 정적 검사와 compose 명령 생성기 단위 테스트가 통과한다 (S-1 불일치, S-3 위반 네 가지, S-5 결과 파일 없음·자리표시가 실패, compose 인자 순서, 포트 사용 중 확인)
+        check: {type: command, run: ".venv/bin/python -m pytest -q tests/test_static.py::test_contract_ref_mismatch_fails tests/test_static.py::test_runtime_definition_violations_fail tests/test_static.py::test_validation_record_checks tests/test_stack.py::test_compose_argument_order tests/test_stack.py::test_port_in_use_detected"}
+      - id: A3
+        text: 환경 변수 없이 해석한 compose 구성이 프로젝트 smart-factory, 서비스 여섯 개, 호스트 포트 127.0.0.1의 1883(mosquitto)·8000(factory-simulator)·8080(factory-operations)만 연다 (spec 01 1·2·6절)
+        check:
+          type: command
+          run: |
+            z=0000000000000000000000000000000000000000
+            f=$(mktemp) || exit 1
+            printf 'FACTORY_SIMULATOR_REV=%s\nPREDICTIVE_MAINTENANCE_REV=%s\nVISION_INSPECTION_REV=%s\nFACTORY_OPERATIONS_REV=%s\n' $z $z $z $z > "$f"
+            env -u MQTT_HOST_PORT -u FSIM_HOST_PORT -u FOPS_HOST_PORT docker compose -f compose.yaml --env-file "$f" config --format json > "$f.json" || exit 1
+            python3 - "$f.json" <<'PY'
+            import json, sys
+            d = json.load(open(sys.argv[1]))
+            s = d["services"]
+            ports = {k: sorted((p.get("host_ip"), str(p.get("published")), p.get("target")) for p in v.get("ports", [])) for k, v in s.items()}
+            print(d["name"], ports)
+            ok = d["name"] == "smart-factory" and ports == {"mosquitto": [("127.0.0.1", "1883", 1883)], "db": [], "factory-simulator": [("127.0.0.1", "8000", 8000)], "predictive-maintenance": [], "vision-inspection": [], "factory-operations": [("127.0.0.1", "8080", 8080)]}
+            sys.exit(0 if ok else 1)
+            PY
+      - id: A4
+        text: '*_REV 변수가 없으면 compose 해석이 실패한다 (.work/composition.env 없이 스택을 띄우지 못한다, spec 01 2절)'
+        check: {type: command, run: "docker compose version >/dev/null && ! env -u FACTORY_SIMULATOR_REV -u PREDICTIVE_MAINTENANCE_REV -u VISION_INSPECTION_REV -u FACTORY_OPERATIONS_REV docker compose -f compose.yaml --env-file /dev/null config -q"}
+      - id: A5
+        text: docker/mosquitto.conf가 spec 01 3절 네 줄과 같고, .env.example이 DB 계정 변수 세 개를 설명한다
+        check:
+          type: command
+          run: |
+            printf 'listener 1883\nallow_anonymous true\npersistence false\nlog_dest stdout\n' | cmp - docker/mosquitto.conf || exit 1
+            for v in DB_USER DB_PASSWORD DB_NAME; do grep -qE "^#? ?$v=" .env.example || { echo "missing $v"; exit 1; }; done
+      - id: A6
+        text: CI 워크플로가 spec 06 5절대로 Integration Static / static 작업에서 fetch-depth 0 checkout, Python 3.12, make test, make static을 실행한다
+        check:
+          type: command
+          run: |
+            python3 - <<'PY'
+            import sys, yaml
+            w = yaml.safe_load(open(".github/workflows/integration-static.yml"))
+            on = w.get("on", w.get(True))
+            steps = w["jobs"]["static"]["steps"]
+            runs = [s.get("run") for s in steps]
+            ok = (w["name"] == "Integration Static" and "pull_request" in on and on["push"]["branches"] == ["main"]
+                  and any(s.get("uses", "").startswith("actions/checkout@") and s.get("with", {}).get("fetch-depth") == 0 for s in steps)
+                  and any(s.get("uses", "").startswith("actions/setup-python@") and str(s.get("with", {}).get("python-version")) == "3.12" for s in steps)
+                  and runs.index("make test") < runs.index("make static"))
+            sys.exit(0 if ok else 1)
+            PY
+      - id: A7
+        text: agent/config.yaml verify에 spec 06 4절의 static 명령이 그대로 있다
+        check: {type: command, run: "python3 -c \"import sys, yaml; v = yaml.safe_load(open('agent/config.yaml'))['verify']; sys.exit(0 if {'name': 'static', 'run': 'make static'} in v else 1)\""}
+    size: M
+  - id: INT-4
+    milestone: M2
+    type: feature
+    title: MQTT 관찰기, 계약 검사 K-01~K-13, JPEG 확인, Shared 예시 fixture
+    why: 검증 실행 중 받은 모든 메시지와 볼륨 파일이 Shared 계약을 지키는지 기록된 메시지만으로 판정해야 하고, 판정 로직은 스택 없이 단위 테스트로 확인되어야 한다 (C-01, C-03, spec 04, 03 6절, D-20·D-21·D-22)
+    depends_on: [INT-3A]
+    contract: [docs/INTERFACES.md, docs/CONVENTIONS.md]
+    scope: [src/**, tests/**, docs/spec/04-contract.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: make test가 통과한다
+        check: {type: command, run: "make test"}
+      - id: A2
+        text: spec 06 2절의 계약·JPEG 확인 항목과 관찰기 기록 규칙 테스트가 이름대로 있고 통과한다
+        check:
+          type: command
+          run: |
+            .venv/bin/python -m pytest -q \
+              tests/test_contract.py::test_shared_examples_pass \
+              tests/test_contract.py::test_shared_reject_examples_fail \
+              tests/test_contract.py::test_missing_field_and_wrong_type_fail \
+              tests/test_contract.py::test_ground_truth_fields \
+              tests/test_contract.py::test_unregistered_topic_fails \
+              tests/test_contract.py::test_product_id_order_and_duplicates \
+              tests/test_contract.py::test_pdm_state_boundaries \
+              tests/test_contract.py::test_pdm_result_chunk_correspondence \
+              tests/test_contract.py::test_vision_timestamp_mismatch_fails \
+              tests/test_contract.py::test_image_and_ground_truth_records \
+              tests/test_contract.py::test_conveyor_control_result_deadline \
+              tests/test_contract.py::test_qos_and_retained \
+              tests/test_jpeg.py::test_minimal_jpeg_size \
+              tests/test_jpeg.py::test_malformed_jpeg_fails \
+              tests/test_observer.py::test_sensor_summary \
+              tests/test_observer.py::test_disconnect_marks_gap
+      - id: A3
+        text: tests/fixtures/shared/에 Shared cb6dc3c 예시 여덟 개(Sensor Vibration·PdM Spectrum은 스칼라 원문 + seed 고정 배열)가 schema_version 1인 JSON 객체로 있다 (spec 04 8절)
+        check:
+          type: command
+          run: |
+            for f in sensor_vibration product_created pdm_result pdm_spectrum vision_result alarm_event conveyor_control line_status; do
+              jq -e 'type == "object" and .schema_version == 1' "tests/fixtures/shared/$f.json" >/dev/null || { echo "bad $f"; exit 1; }
+            done
+            jq -e '(.vibration_x | length) == 1000 and (.vibration_y | length) == 1000 and (.vibration_z | length) == 1000' tests/fixtures/shared/sensor_vibration.json >/dev/null
+      - id: A4
+        text: 검증 도구가 MQTT로 발행하지 않고, runtime 의존이 paho-mqtt 하나이며(Pillow·JSON Schema 없음), 테스트에 건너뛰기가 없다 (spec AGREEMENTS I-06, D-06, D-22, 06 1절)
+        check: {type: command, run: "! grep -rnE '\\.publish\\(' src/sf_integration && test \"$(grep -v '^[[:space:]]*$' requirements.txt)\" = 'paho-mqtt==2.1.0' && ! grep -rnE 'pytest\\.skip|mark\\.skip|skipif|importorskip' tests"}
+    size: M
+  - id: INT-5A
+    milestone: M2
+    type: feature
+    title: 자극·조회 수단 probes와 구간 A~D·EE.4 판정 함수
+    why: E2E-1~3의 모든 단계를 제한 시간·경계값까지 스택 없이 단위 테스트로 확인해 두어야 실제 스택 실행(INT-5B)에서 실패 원인을 판정 로직과 Component 동작으로 나눌 수 있다 (C-04, spec 05 1~7절, 03 5절, D-13·D-14·D-23·D-26)
+    depends_on: [INT-4]
+    scope: [src/**, tests/**, docs/spec/05-scenarios.md, docs/spec/03-harness.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: make test가 통과한다
+        check: {type: command, run: "make test"}
+      - id: A2
+        text: spec 06 2절 test_scenarios 항목(개수 경계, 2.0/2.1초, previous_state, E3 제한 시간·window_start 경계, 900 ms·−100 ms, EE.4)과 probes 인자·값 검증 테스트가 이름대로 있고 통과한다
+        check:
+          type: command
+          run: |
+            .venv/bin/python -m pytest -q \
+              tests/test_scenarios.py::test_e1_counts \
+              tests/test_scenarios.py::test_e1_db_rows \
+              tests/test_scenarios.py::test_e2_vision_deadline \
+              tests/test_scenarios.py::test_e2_warning_alarm_previous_state \
+              tests/test_scenarios.py::test_e2_db_rows \
+              tests/test_scenarios.py::test_e3_interlock_deadlines \
+              tests/test_scenarios.py::test_e3_no_publish_while_stopped \
+              tests/test_scenarios.py::test_e3_restart_window \
+              tests/test_scenarios.py::test_ee4_no_critical \
+              tests/test_probes.py::test_db_query_read_only_args \
+              tests/test_probes.py::test_sql_values_validated \
+              tests/test_probes.py::test_fake_renderer_args \
+              tests/test_probes.py::test_http_stimulus_requests \
+              tests/test_probes.py::test_poll_until_deadline
+      - id: A3
+        text: 검증 도구가 MQTT로 발행하지 않고 테스트에 건너뛰기가 없다 (spec AGREEMENTS I-06, 06 1절)
+        check: {type: command, run: "! grep -rnE '\\.publish\\(' src/sf_integration && ! grep -rnE 'pytest\\.skip|mark\\.skip|skipif|importorskip' tests"}
+    size: M
+  - id: INT-6A
+    milestone: M2
+    type: feature
+    title: 성능 P-1~P-4 계산·스냅숏 폴러, 결과 파일·VALIDATION 절·record
+    why: P-1~P-3 판정과 P-4 기록, 결과 파일의 pass 규칙, 통과한 full 결과만 기록하는 record를 스택 없이 경계값까지 단위 테스트로 확인해 두어야 조합 기록을 믿을 수 있다 (C-05, C-07, spec 06 3절, 03 7절, 02 5절, D-15·D-16·D-17·D-18)
+    depends_on: [INT-5A]
+    scope: [src/**, tests/**, docs/spec/02-composition.md, docs/spec/03-harness.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: make test가 통과한다
+        check: {type: command, run: "make test"}
+      - id: A2
+        text: spec 06 2절 test_perf·test_report 항목(P-1 최댓값 100.0/100.001·rc_nonzero·개수 부족·구간 E 589개, P-3 반영 조건·D·r_max 0.5·10초 미반영, P-2 0.80 경계·model_version 불일치, P-4 nearest-rank, pass 규칙, VALIDATION 절 렌더링, record 거부 네 가지와 정상 기록)이 이름대로 있고 통과한다
+        check:
+          type: command
+          run: |
+            .venv/bin/python -m pytest -q \
+              tests/test_perf.py::test_p1_latency_judgement \
+              tests/test_perf.py::test_p1_segment_e_count \
+              tests/test_perf.py::test_p2_metrics_file \
+              tests/test_perf.py::test_p3_reflection_delay \
+              tests/test_perf.py::test_p3_unreflected_event_fails \
+              tests/test_perf.py::test_p4_percentiles \
+              tests/test_report.py::test_result_pass_rule \
+              tests/test_report.py::test_validation_section \
+              tests/test_report.py::test_record_rejects \
+              tests/test_report.py::test_record_writes_files
+      - id: A3
+        text: 검증 도구가 MQTT로 발행하지 않고 테스트에 건너뛰기가 없다 (spec AGREEMENTS I-06, 06 1절)
+        check: {type: command, run: "! grep -rnE '\\.publish\\(' src/sf_integration && ! grep -rnE 'pytest\\.skip|mark\\.skip|skipif|importorskip' tests"}
+    size: M
+  - id: INT-3B
+    milestone: M3
+    type: feature
+    title: 고정 commit fetch·build, 스택 기동·정리, 시연 명령 demo-up·demo-down·demo-watch
+    why: 조합의 commit으로 각 저장소를 checkout해 이 맥에서 빌드하고 같은 compose.yaml로 시연 스택을 띄우고 내려야 E2E와 시연이 가능하다 (C-02 사전 확인, spec 01 4·5·7절, 02 2절, D-08·D-10)
+    depends_on: [INT-3A]
+    scope: [src/**, tests/**, Makefile, compose.yaml, docker/**, docs/spec/01-stack.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: fetch·build·demo 명령 단위 테스트가 통과한다 (git·gh credential helper 인자, main 조상이 아닌 revision 거부, Dockerfile·db/schema.sql 없으면 실패, build·demo-watch compose 인자)
+        check: {type: command, run: ".venv/bin/python -m pytest -q tests/test_stack.py::test_fetch_commands tests/test_stack.py::test_fetch_rejects_revision_not_on_main tests/test_stack.py::test_fetch_requires_dockerfile_and_schema tests/test_stack.py::test_build_command tests/test_stack.py::test_demo_watch_command"}
+      - id: A2
+        text: 후보 조합으로 make fetch가 네 저장소를 .work/src/<name>/에 그 revision으로 checkout하고, .work/composition.env 네 줄이 조합의 revision이며, 각 루트 Dockerfile과 factory-operations db/schema.sql이 있다
+        check:
+          type: command
+          run: |
+            make candidate >/dev/null && make fetch COMPOSITION=.work/composition.candidate.json || exit 1
+            python3 - <<'PY'
+            import json, os, subprocess, sys
+            comp = json.load(open(".work/composition.candidate.json"))
+            env = dict(line.split("=", 1) for line in open(".work/composition.env").read().split())
+            ok = len(env) == 4 and os.path.isfile(".work/src/factory-operations/db/schema.sql")
+            for c in comp["components"]:
+                head = subprocess.run(["git", "-C", ".work/src/" + c["name"], "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+                key = c["name"].upper().replace("-", "_") + "_REV"
+                ok = ok and env.get(key) == c["revision"] == head and os.path.isfile(".work/src/%s/Dockerfile" % c["name"])
+                print(c["name"], head[:12], env.get(key, "")[:12])
+            sys.exit(0 if ok else 1)
+            PY
+      - id: A3
+        text: 후보 조합으로 make demo-up이 빌드·기동(--wait 180초)·/readyz 200까지 끝내고 두 주소를 출력하며, 그때 simulator /healthz와 Operations /readyz가 200이고, make demo-down 뒤 smart-factory 프로젝트의 컨테이너가 남지 않는다
+        check:
+          type: command
+          run: |
+            make candidate >/dev/null || exit 1
+            log=$(mktemp) || exit 1
+            make demo-up COMPOSITION=.work/composition.candidate.json > "$log" 2>&1
+            rc=$?
+            cat "$log"
+            if [ "$rc" -eq 0 ]; then
+              grep -qF 'http://localhost:8000' "$log" && grep -qF 'http://localhost:8080' "$log" || rc=1
+              curl -fsS --max-time 2 http://127.0.0.1:8000/healthz >/dev/null && curl -fsS --max-time 2 http://127.0.0.1:8080/readyz >/dev/null || rc=1
+            fi
+            make demo-down || rc=1
+            left=$(docker ps -aq --filter label=com.docker.compose.project=smart-factory) || rc=1
+            test -z "$left" || rc=1
+            exit "$rc"
+    size: M
+  - id: INT-5B
+    milestone: M3
+    type: feature
+    title: run 실행 순서(준비, 구간 A~D, 수집, 결과 파일)와 make e2e-functional
+    why: 고정 commit으로 빌드한 스택에서 준비·계약·E2E-1~3·P-1~P-3을 한 번의 실행으로 자동 판정하고 결과 파일을 남겨야 조합을 검증할 수 있다 (C-02, C-03, C-04, spec 03 4·6·7절, 05 1~6절, D-12·D-14·D-26)
+    depends_on: [INT-3B, INT-6A]
+    scope: [src/**, tests/**, Makefile, docs/spec/03-harness.md, docs/spec/05-scenarios.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: 네 Component main의 후보 조합으로 make e2e-functional이 종료 코드 0으로 끝난다 (준비, 구간 A~D의 모든 검사 통과)
+        check: {type: command, run: "make candidate && make e2e-functional COMPOSITION=.work/composition.candidate.json"}
+      - id: A2
+        text: 가장 최근 결과 파일이 mode functional·result pass·aborted null·contract_ref cb6dc3c이고, R-1~R-7, K-01~K-13, E1.1~E1.5, E2.1~E2.8, E3.1~E3.13, P-1~P-3이 모두 통과로 있으며, 실행 폴더에 여섯 서비스 로그가 있다
+        check:
+          type: command
+          run: |
+            python3 - <<'PY'
+            import glob, json, os, sys
+            runs = sorted(glob.glob(".work/runs/*/result.json"))
+            if not runs:
+                sys.exit("no result.json")
+            r = json.load(open(runs[-1]))
+            ids = {c["id"] for c in r["checks"]}
+            need = {"K-%02d" % i for i in range(1, 14)} | {"R-%d" % i for i in range(1, 8)} | {"E1.%d" % i for i in range(1, 6)} | {"E2.%d" % i for i in range(1, 9)} | {"E3.%d" % i for i in range(1, 14)} | {"P-1", "P-2", "P-3"}
+            d = os.path.dirname(runs[-1])
+            logs = [s + ".log" for s in ("mosquitto", "db", "factory-simulator", "predictive-maintenance", "vision-inspection", "factory-operations")]
+            ok = (r["mode"] == "functional" and r["result"] == "pass" and r["aborted"] is None
+                  and r["contract_ref"] == "cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8"
+                  and need <= ids and all(c["passed"] for c in r["checks"])
+                  and all(os.path.isfile(os.path.join(d, x)) for x in logs))
+            print(runs[-1], r["result"], "missing:", sorted(need - ids))
+            sys.exit(0 if ok else 1)
+            PY
+      - id: A3
+        text: 검증 포트 21883·28000·28080 중 하나라도 다른 프로세스가 쓰고 있으면 run이 아무것도 띄우지 않고 종료 코드 2로 끝나고 그 포트를 출력에 적는다 (spec 03 4절 2단계, 세 포트 각각)
+        check:
+          type: command
+          run: |
+            make candidate >/dev/null || exit 1
+            d=$(mktemp -d) || exit 1
+            for port in 21883 28000 28080; do
+              python3 -c "import socket, sys, time; s = socket.socket(); s.bind(('127.0.0.1', int(sys.argv[1]))); s.listen(); open(sys.argv[2], 'w').close(); time.sleep(120)" "$port" "$d/ready-$port" &
+              pid=$!
+              for i in 1 2 3 4 5 6 7 8 9 10; do [ -f "$d/ready-$port" ] && break; sleep 0.5; done
+              [ -f "$d/ready-$port" ] || { kill "$pid"; echo "could not bind $port"; exit 1; }
+              PYTHONPATH=src .venv/bin/python -m sf_integration run --mode functional --composition .work/composition.candidate.json > "$d/out-$port" 2>&1
+              rc=$?
+              kill "$pid"
+              echo "port $port exit code: $rc"
+              [ "$rc" -eq 2 ] && grep -q "$port" "$d/out-$port" || { cat "$d/out-$port"; exit 1; }
+              left=$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e) || exit 1
+              test -z "$left" || exit 1
+            done
+      - id: A4
+        text: 실행이 끝나면 sf-e2e 프로젝트의 컨테이너와 볼륨이 남지 않는다 (down -v)
+        check:
+          type: command
+          run: |
+            c=$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            v=$(docker volume ls -q --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            test -z "$c" && test -z "$v"
+      - id: A5
+        text: 실행 순서 단위 테스트가 통과한다 (주입한 stack·관찰기로 예외에도 down -v, 중단 시 result fail·aborted 기록, 실패한 단계 뒤 구간 미실행)
+        check: {type: command, run: ".venv/bin/python -m pytest -q tests/test_run.py::test_teardown_always_runs tests/test_run.py::test_abort_writes_failed_result tests/test_run.py::test_stops_after_failed_phase"}
+      - id: A6
+        text: 검증 도구가 MQTT로 발행하지 않고 테스트에 건너뛰기가 없다 (spec AGREEMENTS I-06, 06 1절)
+        check: {type: command, run: "! grep -rnE '\\.publish\\(' src/sf_integration && ! grep -rnE 'pytest\\.skip|mark\\.skip|skipif|importorskip' tests"}
+    size: M
+  - id: INT-6B
+    milestone: M3
+    type: feature
+    title: 구간 E(성능 300초), run --mode full, make e2e
+    why: 과제 성능(P-1 추론 100 ms, P-2 F1, P-3 Dashboard 5초)과 P-4 참고값을 실제 제품 흐름·Dashboard 폴링·DB 기록이 함께 도는 통합 환경에서 판정해야 조합을 기록할 수 있다 (C-05, spec 05 7절, 06 3절, 03 4절, D-14·D-15)
+    depends_on: [INT-5B]
+    scope: [src/**, tests/**, Makefile, docs/spec/05-scenarios.md, docs/spec/03-harness.md, docs/spec/DECISIONS.md]
+    acceptance:
+      - id: A1
+        text: 네 Component main의 후보 조합으로 make e2e가 종료 코드 0으로 끝난다 (준비, 구간 A~E의 모든 검사 통과)
+        check: {type: command, run: "make candidate && make e2e COMPOSITION=.work/composition.candidate.json"}
+      - id: A2
+        text: 가장 최근 결과 파일이 mode full·result pass·aborted null이고, EE.1~EE.4와 P-1~P-3이 통과로 있으며, 구간 E 기록과 metrics.P-4가 있다
+        check:
+          type: command
+          run: |
+            python3 - <<'PY'
+            import glob, json, sys
+            runs = sorted(glob.glob(".work/runs/*/result.json"))
+            if not runs:
+                sys.exit("no result.json")
+            r = json.load(open(runs[-1]))
+            checks = {c["id"]: c["passed"] for c in r["checks"]}
+            need = {"EE.1", "EE.2", "EE.3", "EE.4", "P-1", "P-2", "P-3"}
+            ok = (r["mode"] == "full" and r["result"] == "pass" and r["aborted"] is None
+                  and all(checks.get(i) is True for i in need) and all(checks.values())
+                  and any(p.get("name") == "E" for p in r["phases"]) and bool(r["metrics"].get("P-4")))
+            print(runs[-1], r["mode"], r["result"], {i: checks.get(i) for i in sorted(need)})
+            sys.exit(0 if ok else 1)
+            PY
+      - id: A3
+        text: 구간 E 일정 단위 테스트가 통과한다 (가짜 시계로 fake renderer 시작, +100초 Fault Level 3, +200초 6, 측정 구간 300초, 흐름 구간 330초 제한, 332초 안에 닫힘)
+        check: {type: command, run: ".venv/bin/python -m pytest -q tests/test_run.py::test_full_mode_schedule"}
+      - id: A4
+        text: 실행이 끝나면 sf-e2e 프로젝트의 컨테이너와 볼륨이 남지 않는다
+        check:
+          type: command
+          run: |
+            c=$(docker ps -aq --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            v=$(docker volume ls -q --filter label=com.docker.compose.project=sf-e2e) || exit 1
+            test -z "$c" && test -z "$v"
+    size: M
+  - id: INT-7
+    milestone: M4
+    type: chore
+    title: 첫 검증 조합 COMPOSITION.json과 검증 기록
+    why: main의 COMPOSITION.json이 make e2e를 통과한 조합의 기록이어야 시연·복구 기준이 된다. 조합 갱신 PR은 조합과 기록만 담는다 (C-07, spec 02 1·4·5절, D-18, Shared 19.1)
+    depends_on: [INT-6B]
+    scope: [COMPOSITION.json, VALIDATION.md, validation/**]
+    acceptance:
+      - id: A1
+        text: make static이 통과한다. S-4(R-1~R-3)와 S-5(COMPOSITION.json과 같은 조합의 mode full·result pass·contract_ref 일치 결과 파일, 그 integration_commit 이후 판정 파일 변경 없음, VALIDATION.md 첫 절이 그 run_id이고 자리표시 없음)를 포함한다
+        check: {type: command, run: "make static"}
+      - id: A2
+        text: COMPOSITION.json이 있다
+        check: {type: artifact, path: COMPOSITION.json}
+      - id: A3
+        text: VALIDATION.md가 있다
+        check: {type: artifact, path: VALIDATION.md}
+      - id: A4
+        text: 저장소 검사가 원격 비교까지 통과한다 (COMPOSITION.json 형식, VALIDATION.md 존재)
+        check: {type: command, run: "python3 agent/core/tools/validate.py --remote"}
+      - id: A5
+        text: 조합의 각 Component revision이 그 저장소 main의 조상이고, 그 revision에 각 Component의 마지막 agent 구현 task 완료 기록(agent/tasks/<ID>.yaml status done)이 있다
+        check:
+          type: command
+          run: |
+            python3 - <<'PY'
+            import json, subprocess, sys, yaml
+            done = {"factory-simulator": ["RUN-2"], "predictive-maintenance": ["RUN-2", "CONTRACT-1"], "vision-inspection": ["VIS-4", "SHARED-5"], "factory-operations": ["OPS-9B", "OPS-10"]}
+            ok = True
+            for comp in json.load(open("COMPOSITION.json"))["components"]:
+                repo, rev = comp["repository"], comp["revision"]
+                cmp = subprocess.run(["gh", "api", "repos/%s/compare/%s...main" % (repo, rev), "--jq", ".status"], capture_output=True, text=True)
+                ok = ok and cmp.returncode == 0 and cmp.stdout.strip() in ("ahead", "identical")
+                for task in done[comp["name"]]:
+                    r = subprocess.run(["gh", "api", "-X", "GET", "repos/%s/contents/agent/tasks/%s.yaml" % (repo, task), "-f", "ref=" + rev, "-H", "Accept: application/vnd.github.raw+json"], capture_output=True, text=True)
+                    status = (yaml.safe_load(r.stdout) or {}).get("status") if r.returncode == 0 else None
+                    ok = ok and status == "done"
+                    print(comp["name"], rev[:12], cmp.stdout.strip(), task, status)
+            sys.exit(0 if ok else 1)
+            PY
+      - id: A6
+        text: COMPOSITION.json과 같은 조합의 validation 결과 파일에 R-1~R-7, K-01~K-13, E1.1~E1.5, E2.1~E2.8, E3.1~E3.13, EE.1~EE.4, P-1~P-3이 모두 통과로 있고 metrics.P-4가 있으며, VALIDATION.md 첫 절이 P-1·P-2·P-3·P-4 값을 적는다 (C-03~C-05를 기록한 조합 자체에서 확인)
+        check:
+          type: command
+          run: |
+            python3 - <<'PY'
+            import glob, json, re, sys
+            comp = json.load(open("COMPOSITION.json"))
+            need = ({"R-%d" % i for i in range(1, 8)} | {"K-%02d" % i for i in range(1, 14)} | {"E1.%d" % i for i in range(1, 6)}
+                    | {"E2.%d" % i for i in range(1, 9)} | {"E3.%d" % i for i in range(1, 14)} | {"EE.%d" % i for i in range(1, 5)} | {"P-1", "P-2", "P-3"})
+            hits = [f for f in sorted(glob.glob("validation/*.json")) if json.load(open(f)).get("composition") == comp]
+            if not hits:
+                sys.exit("no validation file for COMPOSITION.json")
+            r = json.load(open(hits[-1]))
+            checks = {c["id"]: c["passed"] for c in r["checks"]}
+            text = open("VALIDATION.md", encoding="utf-8").read()
+            first = re.split(r"^## ", text, flags=re.M)[1] if "\n## " in "\n" + text else ""
+            ok = (r["mode"] == "full" and r["result"] == "pass" and all(checks.get(i) is True for i in need)
+                  and all(checks.values()) and bool(r["metrics"].get("P-4"))
+                  and first.startswith(r["run_id"]) and all(k in first for k in ("P-1", "P-2", "P-3", "P-4")))
+            print(hits[-1], "missing:", sorted(i for i in need if checks.get(i) is not True))
+            sys.exit(0 if ok else 1)
+            PY
+    size: S
+  - id: INT-8
+    milestone: M4
+    type: chore
+    title: verify e2e 추가, README를 integration 실행·검증 안내로 교체, COMPONENT.md 실행 절
+    why: 첫 검증 조합이 main에 들어간 뒤로는 모든 변경이 그 조합으로 E2E를 다시 통과해야 하고, 저장소 안내가 템플릿 설명이 아니라 실제 실행·검증 방법이어야 한다 (C-02~C-04 회귀, spec 06 4절, ARCHITECTURE 11.1절 3번, D-05)
+    depends_on: [INT-7]
+    scope: [README.md, docs/COMPONENT.md, agent/config.yaml]
+    acceptance:
+      - id: A1
+        text: agent/config.yaml verify에 spec 06 4절의 e2e 명령이 그대로 있다 (verify 단계에서 COMPOSITION.json으로 make e2e-functional이 실제로 돈다)
+        check: {type: command, run: "python3 -c \"import sys, yaml; v = yaml.safe_load(open('agent/config.yaml'))['verify']; sys.exit(0 if {'name': 'e2e', 'run': 'make e2e-functional'} in v else 1)\""}
+      - id: A2
+        text: README.md에 템플릿 안내가 없고 integration 명령(make test, make static, make e2e, make demo-up)과 COMPOSITION.json·VALIDATION.md 설명이 있다
+        check:
+          type: command
+          run: |
+            ! grep -qF '모든 task는 회고' README.md || exit 1
+            ! grep -qF '공통 Component 템플릿 안내' README.md || exit 1
+            for w in 'make test' 'make static' 'make e2e' 'make demo-up' COMPOSITION.json VALIDATION.md; do grep -qF "$w" README.md || { echo "missing $w"; exit 1; }; done
+      - id: A3
+        text: docs/COMPONENT.md 실행·검증 환경 절이 계획 단계 요약에서 실제 실행 방법으로 바뀌었다
+        check: {type: command, run: "! grep -qF 'INT-8이 실제 명령으로 갱신한다' docs/COMPONENT.md && grep -qF 'make demo-up' docs/COMPONENT.md && grep -qF 'make e2e' docs/COMPONENT.md"}
+    size: S
+  - id: HUM-1
+    milestone: M5
+    type: chore
+    title: 시스템 5분 시연 확인 (M-01~M-08)
+    why: 네 Component를 함께 띄운 화면 흐름, 렌더링 시간(P-3 R), 시연 시간은 자동 검사로 확인할 수 없다. vision·PdM의 시스템 수준 사람 확인도 여기서 한다 (C-08, spec D-03·D-24, HUMAN.md H-2, 조율 결정 C-17)
+    depends_on: [INT-8]
+    scope: [docs/reviews/HUM-1.md]
+    owner: human
+    acceptance:
+      - id: M01
+        text: 준비
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-01. 결과는 docs/reviews/HUM-1.md"}
+      - id: M02
+        text: 0:00 흐름
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-02. 결과는 docs/reviews/HUM-1.md"}
+      - id: M03
+        text: Fault Level 3
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-03. 결과는 docs/reviews/HUM-1.md"}
+      - id: M04
+        text: Fault Level 6
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-04. 결과는 docs/reviews/HUM-1.md"}
+      - id: M05
+        text: Fault Level 9
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-05. 결과는 docs/reviews/HUM-1.md"}
+      - id: M06
+        text: 재가동
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-06. 결과는 docs/reviews/HUM-1.md"}
+      - id: M07
+        text: 렌더링 시간
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-07. 결과는 docs/reviews/HUM-1.md"}
+      - id: M08
+        text: 시간과 정리
+        check: {type: manual, how: "docs/spec/06-verification.md 6절 M-08. 결과는 docs/reviews/HUM-1.md"}
     size: M

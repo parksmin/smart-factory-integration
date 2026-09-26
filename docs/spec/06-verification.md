@@ -5,7 +5,7 @@
 
 ## 1. 원칙
 
-- task acceptance는 `command`·`artifact`·`metric`만 쓴다. 사람 확인은 6절 목록으로 모아 M4의 사람 task에서 한 번 한다(`DECISIONS.md` D-03).
+- task acceptance는 `command`·`artifact`·`metric`만 쓴다. 사람 확인은 6절 목록으로 모아 마지막 milestone(M5, `DECISIONS.md` D-27)의 사람 task에서 한 번 한다(`DECISIONS.md` D-03).
 - 판정 로직은 기록된 메시지·조회 결과를 받는 순수 함수라 Docker 없이 단위 테스트한다(2절). 실제 스택을 띄우는 것은 `make e2e-functional`·`make e2e`뿐이다.
 - Docker·`gh`·네트워크가 없으면 해당 명령은 **실패**한다. 건너뛰어 통과로 만들지 않는다(pytest `skip` 금지).
 - 이 맥에서 확인한 도구(2026-09-27): Python 3.12.13(venv·pip, uv 없음), Docker 28.3.0 + Compose v2.38.1-desktop.1(arm64, VM 8 CPU·약 3.8 GiB), GNU Make 3.81, `gh` 2.20.2, `jq` 1.7.1, Node 23.11(쓰지 않음), `codex-cli` 0.155.0-alpha.16.4. 호스트에 `mosquitto`·`psql`은 없다(컨테이너 안의 것을 쓴다).
@@ -90,7 +90,7 @@ p50·p95·max(nearest-rank, ms, 소수 1자리)를 `metrics.P-4`와 `VALIDATION.
 |---|---|---|
 | 기존 | BOOT-1 (plan 단계) | `{name: agent-files, run: "python3 agent/core/tools/validate.py"}` |
 | 1 | INT-2 | `{name: unit, run: "make test"}` |
-| 2 | INT-3 | `{name: static, run: "make static"}` |
+| 2 | INT-3A | `{name: static, run: "make static"}` |
 | 3 | INT-8 | `{name: e2e, run: "make e2e-functional"}` |
 
 - 전제: Docker Desktop 실행, `gh auth` 로그인(`HUMAN.md` H-1). `e2e`는 `COMPOSITION.json`을 쓰므로 INT-7(첫 조합) merge 뒤 INT-8이 추가한다. 처음에는 네 이미지 빌드로 10분 이상 걸릴 수 있고 이후 약 4분이다(`check_timeout` 1800초 안).
@@ -98,7 +98,7 @@ p50·p95·max(nearest-rank, ms, 소수 1자리)를 `metrics.P-4`와 `VALIDATION.
 
 ## 5. CI
 
-`.github/workflows/integration-static.yml`(INT-3이 만든다. 템플릿 `validate-component.yml`은 그대로 둔다, `DECISIONS.md` D-19):
+`.github/workflows/integration-static.yml`(INT-3A가 만든다. 템플릿 `validate-component.yml`은 그대로 둔다, `DECISIONS.md` D-19):
 
 ```yaml
 name: Integration Static
@@ -146,11 +146,11 @@ jobs:
 - acceptance 예:
   - INT-1: `{type: command, run: "test \"$(jq -r .contract_ref SHARED_CONFIG.json)\" = cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8 && python3 agent/core/tools/validate.py --remote"}`
   - INT-4: `{type: command, run: "make test"}`와 테스트 파일 단위 명령(`.venv/bin/python -m pytest -q tests/test_contract.py`)
-  - INT-5: `{type: command, run: "make candidate && make e2e-functional COMPOSITION=.work/composition.candidate.json"}`
-  - INT-6: `{type: command, run: "make candidate && make e2e COMPOSITION=.work/composition.candidate.json"}`
+  - INT-5B: `{type: command, run: "make candidate && make e2e-functional COMPOSITION=.work/composition.candidate.json"}`
+  - INT-6B: `{type: command, run: "make candidate && make e2e COMPOSITION=.work/composition.candidate.json"}`
   - INT-7: `{type: command, run: "make static"}`(S-5가 통과한 `full` 결과 파일과 조합의 일치를 확인), `{type: artifact, path: COMPOSITION.json}`, `{type: artifact, path: VALIDATION.md}`. `make e2e`는 task 안에서 실행해 `record`의 입력을 만든다(9분이라 acceptance 명령으로 다시 돌리지 않는다)
-  - INT-8: `{type: command, run: "make e2e-functional"}`, `{type: command, run: "! grep -q '모든 task는 회고' README.md"}`
-- 사람 task는 M4에 `owner: human`으로 하나 두고 acceptance는 `{type: manual, how: "docs/spec/06-verification.md 6절 M-01~M-08"}`다. 이 task만 manual을 쓴다.
+  - INT-8: verify에 `e2e`가 등록되었는지 확인하는 명령(`agent.py verify`가 뒤이어 verify `e2e`로 `make e2e-functional`을 실행하므로 acceptance에서 다시 돌리지 않는다, D-27), `{type: command, run: "! grep -q '모든 task는 회고' README.md"}`
+- 사람 task는 M5(D-27)에 `owner: human`으로 하나 두고 acceptance는 `{type: manual, how: "docs/spec/06-verification.md 6절 M-01~M-08"}`다. 이 task만 manual을 쓴다.
 - HUM-1 완료 기록(`agent.py`는 사람 task를 시작하지 않으므로 factory-simulator HUM-1·HUM-2 선례, simulator D-45·조율 C-18과 같은 방식): 책임자가 채팅으로 결과를 알리면 조율 agent의 요청을 받은 agent가 (1) `docs/reviews/HUM-1.md`에 확인 일시, 기준 main commit, 항목별 결과·메모, 원 보고 문장을 적고 (2) `agent/tasks/HUM-1.yaml`에 `status: done`, `commit`(확인 기준 main), `finished_at`, `checks`(M01~M08: pass)를 적어 PR 하나로 올린다. 실패 항목이 있으면 `status`를 done으로 두지 않고 수정 task를 추가한다. `python3 agent/core/tools/validate.py --remote`를 통과시킨다.
 - 사람 task나 검증 실행에서 다른 Component의 결함이 나오면 integration을 고치지 않는다. 재현 근거를 남기고 조율 agent에 알린다(Shared MESSAGE는 요청이 있을 때, `02-composition.md` 4절).
 - PR merge는 조율 agent가 CI 통과와 `finish` 통과 뒤에 한다(`DECISIONS.md` D-01).

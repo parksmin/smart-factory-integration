@@ -82,3 +82,4 @@ Fault Level과 State의 대응은 PdM Health Index 목표 `100·(1 − (f/10)^1.
 - INT-3~INT-6의 스택 기동 확인은 네 Component의 `Dockerfile`과 구현이 각 main에 있어야 한다(조율 C-06). 없으면 해당 task는 멈추고 조율 agent에 알린다(가짜 이미지를 만들어 통과시키지 않는다). 기동이 필요 없는 부분(단위 테스트, 정적 검사)은 먼저 진행한다.
 - INT-7은 네 Component 구현(PdM `models/v1` 포함)이 main에 있어야 시작한다. 조합 갱신 PR에는 다른 변경을 섞지 않으므로(Shared 19.1) 문서·verify 변경은 INT-8로 나눴다. 실패하면 `COMPOSITION.json`을 main에 올리지 않고 재현 근거를 PR과 Shared MESSAGE로 남긴다(`02-composition.md` 5절).
 - 발견된 결함은 해당 영역의 수정 task로 추가한다. 다른 Component의 결함은 고치지 않고 알린다.
+- 계획(`docs/plan/`)은 위 표를 입력으로 INT-3·INT-5·INT-6을 스택 없이 끝나는 A와 스택이 필요한 B로 나누고, B를 새 milestone M3(스택 실행)에 모아 M1~M5로 다시 묶었다. `candidate`는 INT-2로 옮겼다(`DECISIONS.md` D-27). 실행 기준은 `agent/PLAN.yaml`이다.
