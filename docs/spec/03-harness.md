@@ -93,7 +93,7 @@ tests/
 | 10 | retained 확인(K-13): 새 client(`integration-retained-<pid>`)가 `factory/#`을 구독하고 3초 동안 받은 retained 메시지 | |
 | 11 | 수집: PdM 로그 집계(P-1), 컨테이너 로그를 `.work/runs/<run_id>/<service>.log`로, 이미지 ID·Infra digest, `docker stats --no-stream`, P-2 파일 | |
 | 12 | 판정·결과 파일 `.work/runs/<run_id>/result.json` 작성, 요약 출력 | 모든 검사 통과면 `result: "pass"` |
-| 13 | `--keep`이 아니면 성공·실패와 무관하게 `down -v`(finally) | |
+| 13 | `--keep`이 아니면 성공·실패와 무관하게 `down -v`(finally). 이어서 세 검증 포트가 `SO_REUSEADDR` 없이 bind될 때까지 최대 60초 기다린다(호스트 `TIME_WAIT`, `DECISIONS.md` D-31) | 60초 넘으면 `warnings` |
 
 - 스냅숏 폴러(8단계)는 마지막 구간이 끝난 뒤에도 대상 구간의 이벤트가 모두 반영되거나 마지막 이벤트 수신 뒤 10초가 지날 때까지 돈다(`perf.p3_pending`, `DECISIONS.md` D-29). 그 뒤 10단계로 간다.
 - 종료 코드: 모두 통과 0, 판정 실패 1, 준비 오류(조합·포트·도구) 2.

@@ -8,6 +8,7 @@ import os
 import sys
 
 from sf_integration import composition, probes, report, stack, static
+from sf_integration import run as run_mod
 
 EXIT_OK = 0
 EXIT_FAIL = 1
@@ -141,6 +142,11 @@ def cmd_demo_watch(args, run=stack.run_process):
     return EXIT_OK
 
 
+def cmd_run(args):
+    """검증 실행 (03-harness.md 4절). 종료 코드: 통과 0, 판정 실패 1, 준비 오류 2."""
+    return run_mod.Runner(os.getcwd(), args.mode, args.composition, keep=args.keep).execute()
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="python -m sf_integration")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -158,6 +164,11 @@ def build_parser():
         p = sub.add_parser(name, help=text)
         p.add_argument("--composition", default="COMPOSITION.json")
         p.set_defaults(func=func)
+    p = sub.add_parser("run", help="검증 실행: sf-e2e 스택을 띄워 준비·구간·수집을 판정하고 결과 파일을 쓴다")
+    p.add_argument("--mode", choices=run_mod.MODES, required=True)
+    p.add_argument("--composition", default="COMPOSITION.json")
+    p.add_argument("--keep", action="store_true", help="끝나도 스택을 내리지 않는다(디버깅용)")
+    p.set_defaults(func=cmd_run)
     p = sub.add_parser("demo-down", help="시연 스택을 내리고 볼륨을 지운다")
     p.set_defaults(func=cmd_demo_down)
     p = sub.add_parser("demo-watch", help="시연 스택의 Line Status·Alarm Event·Conveyor Control을 출력한다")

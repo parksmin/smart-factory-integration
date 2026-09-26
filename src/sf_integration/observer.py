@@ -78,6 +78,8 @@ class Observer:
         self._subscribed = threading.Event()
         self._connected = threading.Event()
         self.connect_error = None
+        self.summarize_max_s = 0.0   # 콜백의 센서·Spectrum 검사·요약 최대 시간(03 6절 "1 ms 이하" 확인용)
+        self.summarize_count = 0
 
     # -------------------------------------------------- 기록
 
@@ -88,7 +90,12 @@ class Observer:
         summarize = _summarizer(topic)
         if summarize is not None:
             if parsed is not None:
+                t0 = time.perf_counter()
                 parsed = summarize(parsed)
+                spent = time.perf_counter() - t0
+                self.summarize_count += 1
+                if spent > self.summarize_max_s:
+                    self.summarize_max_s = spent
             payload = None
         else:
             payload = bytes(payload)

@@ -207,3 +207,10 @@
 - 결정: (a). `down` 외의 compose 명령(build, up, exec, logs, ps)은 항상 `composition.env`를 쓴다.
 - 이유: (b)는 `.work/`를 지운 뒤 남은 스택을 정리하지 못한다. (c)는 조합 인자가 없는 `demo-down`에 쓸 수 없다. 자리표시 revision은 이미지 이름에만 들어가므로 `down`의 동작에 영향이 없다.
 - 영향: `01-stack.md` 6·7절, `stack.py` `down`
+
+### D-31 실행 끝에 검증 포트가 bind 가능해질 때까지 기다림
+- 문맥: INT-5B 첫 실행 뒤 바로 A3(검증 포트를 소켓으로 잡고 `run`이 종료 코드 2인지 확인)를 돌리자 28080 bind가 `EADDRINUSE`로 실패했다. `netstat`으로 보니 스냅숏 폴러(0.2초 간격 요청)가 남긴 연결 약 90개가 호스트 쪽 `127.0.0.1.28080`에서 `TIME_WAIT`였고(Docker Desktop 포트 프록시가 먼저 닫는다), `down -v` 뒤 약 20초가 지나서야 bind가 됐다(macOS `net.inet.tcp.msl` 15000, `TIME_WAIT` 약 30초). 연결 거부로 판단하는 `run`의 포트 확인에는 영향이 없지만, `SO_REUSEADDR` 없이 포트를 여는 다음 프로세스는 실패한다.
+- 선택지: (a) `run`이 `down -v` 뒤 세 포트가 `SO_REUSEADDR` 없이 bind될 때까지 최대 60초 기다리고, 넘으면 `warnings`에 적는다 (b) 폴러가 keep-alive 연결 하나를 재사용 (c) 그대로 둠
+- 결정: (a).
+- 이유: (b)는 요청마다 새 연결을 여는 operations 08 4.1절 측정 방법(`r`에 연결 시간이 들어간다)을 바꾼다. (c)는 실행 직후 같은 포트를 쓰는 검사·도구가 우연히 실패한다. (a)는 판정에 영향이 없고 실행 시간이 최대 약 30초 늘 뿐이다.
+- 영향: `03-harness.md` 4절 13단계, `stack.py` `wait_ports_bindable`, `run.py`
