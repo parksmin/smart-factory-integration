@@ -29,11 +29,16 @@ steps:
     구간 E(INT-6B) 전까지 준비 오류(2)
 - do: 조율 agent 허가 후 A1~A4(make e2e-functional, 포트 점유, 잔여 확인). 실패는 detail로 원인 분리
   check: A1, A2, A3, A4
-  done: false
+  done: true
+  note: '허가 22:16Z. 1차 e2e-functional pass(49/49, 94초). 직후 A3에서 28080 bind 실패: 스냅숏
+    폴러 연결의 호스트 TIME_WAIT(약 20초). 2차 실행 뒤 netstat으로 확인하고 run 끝에 bind 가능 대기 추가(D-31).
+    A2·A4 pass, A3 재실행 pass'
 - do: 준비 시간, 구간별 시간, P-1·P-3 최댓값, docker stats, 관찰기 센서 검사 시간 기록(PR 본문)
   check: 결과 파일
-  done: false
+  done: true
+  note: build 1.8초(캐시), up --wait 8.7초, 구간 A 20.5초·B 41초·C 3.9초·D 1.4초, 실행 전체 약 94초.
+    P-1 max 58.5 ms, P-3 max D 3.536초(r_max 0.066초). 관찰기 센서 검사 max 7~8 ms(실행 중 wall
+    time, 스레드 경합), 오프라인 p50 0.39 ms·max 0.98 ms
 attempts: {}
 evidence: {}
-next_action: 'step 6: 조율 agent 허가 후 A1(make candidate && make e2e-functional) → A2
-  → A3 → A4'
+next_action: agent.py verify → finish → PR
