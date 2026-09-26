@@ -212,3 +212,17 @@ def test_compose_failure_reported(tmp_path):
     checks = by_id(static.check_static(root, failing))
     assert not checks["S-2"].passed and "required variable missing" in checks["S-2"].detail
     assert not checks["S-3"].passed
+
+
+def test_check_static_command_exit_codes(tmp_path, monkeypatch, capsys):
+    from sf_integration import __main__ as entry
+
+    root = make_root(tmp_path)
+    monkeypatch.chdir(root)
+    args = entry.build_parser().parse_args(["check-static"])
+    assert entry.cmd_check_static(args, run=FakeRun()) == 0
+    bad = copy.deepcopy(CONFIG)
+    bad["services"]["db"]["ports"] = [dict(port(5432), host_ip="0.0.0.0")]
+    assert entry.cmd_check_static(args, run=FakeRun(config=bad)) == 1
+    out = capsys.readouterr().out
+    assert "S-3 FAIL" in out and "S-1 pass" in out

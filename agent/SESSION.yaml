@@ -22,7 +22,7 @@ steps:
     안 된 새 파일 포함)으로 본다. 자리표시는 첫 절의 <…> 패턴
 - do: __main__ check-static, Makefile static
   check: A1
-  done: false
+  done: true
 - do: .github/workflows/integration-static.yml(spec 06 5절 전문)
   check: A6
   done: false
@@ -31,4 +31,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 5: __main__ check-static, Makefile static'
+next_action: 'step 6: integration-static.yml'

@@ -6,7 +6,7 @@
 import argparse
 import sys
 
-from sf_integration import composition
+from sf_integration import composition, static
 
 EXIT_OK = 0
 EXIT_FAIL = 1
@@ -27,12 +27,25 @@ def cmd_candidate(args, run=composition.run_command):
     return EXIT_OK
 
 
+def cmd_check_static(args, run=static.run_process):
+    checks = static.check_static(".", run=run)
+    for c in checks:
+        print("%s %s: %s" % (c.id, "pass" if c.passed else "FAIL", c.detail))
+    failed = [c.id for c in checks if not c.passed]
+    if failed:
+        print("check-static failed: %s" % ", ".join(failed), file=sys.stderr)
+        return EXIT_FAIL
+    return EXIT_OK
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="python -m sf_integration")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("candidate", help="네 Component main의 현재 commit으로 후보 조합을 쓴다")
     p.add_argument("--out", default=str(composition.DEFAULT_CANDIDATE))
     p.set_defaults(func=cmd_candidate)
+    p = sub.add_parser("check-static", help="정적 검사 S-1~S-5 (02-composition.md 7절)")
+    p.set_defaults(func=cmd_check_static)
     return parser
 
 
