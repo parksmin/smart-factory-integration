@@ -32,7 +32,8 @@ steps:
     결과 파일이 이미 있으면 거부'
 - do: tests/test_perf.py, tests/test_report.py(임시 git 저장소), make test, A3 명령
   check: A1, A2, A3
-  done: false
+  done: true
+  note: make test 94 passed, make static pass
 attempts: {}
 evidence: {}
-next_action: phase execute 후 step 1
+next_action: agent.py verify
