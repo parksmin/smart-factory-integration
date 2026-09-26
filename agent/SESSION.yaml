@@ -22,7 +22,7 @@ steps:
     null이므로'' 문장과 12절 파일 트리 주석의 ''contract_ref: null''도 채택 사실로 고쳤다. 나머지 절은 그대로'
 - do: validate.py --remote
   check: A4
-  done: false
+  done: true
 attempts: {}
 evidence: {}
-next_action: 'step 4: validate.py --remote'
+next_action: agent.py verify
