@@ -1,12 +1,15 @@
 task: INT-2
-phase: plan
+phase: execute
 base_commit: 0b63f7da0bc821d81180f28054a0011d931ce89a
 started_at: '2026-09-26T20:43:31Z'
 steps:
 - do: requirements.txt, requirements-dev.txt, pyproject.toml(pytest 설정), .gitignore,
     Makefile(venv, test, candidate 등 spec 03 2절 표, 모든 대상 .PHONY, GNU Make 3.81)
   check: A4, A5
-  done: false
+  done: true
+  note: Makefile에는 이 task가 만드는 명령의 대상(venv, test, 이후 candidate)만 둔다. static·fetch·build·e2e·demo
+    대상은 그 명령을 만드는 task(INT-3A, INT-3B, INT-5B, INT-6B)가 추가한다. .venv/.installed는 파일
+    대상이라 .PHONY가 아니다
 - do: src/sf_integration/__init__.py, timefmt.py(정규식, parse_ms, iso_ms, 밀리초 미만 버림)와
     tests/test_timefmt.py
   check: A2 (test_timefmt)
@@ -27,4 +30,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: phase execute 후 step 1
+next_action: 'step 2: timefmt.py와 test_timefmt.py'
