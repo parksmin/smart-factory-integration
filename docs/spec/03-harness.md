@@ -95,6 +95,7 @@ tests/
 | 12 | 판정·결과 파일 `.work/runs/<run_id>/result.json` 작성, 요약 출력 | 모든 검사 통과면 `result: "pass"` |
 | 13 | `--keep`이 아니면 성공·실패와 무관하게 `down -v`(finally) | |
 
+- 스냅숏 폴러(8단계)는 마지막 구간이 끝난 뒤에도 대상 구간의 이벤트가 모두 반영되거나 마지막 이벤트 수신 뒤 10초가 지날 때까지 돈다(`perf.p3_pending`, `DECISIONS.md` D-29). 그 뒤 10단계로 간다.
 - 종료 코드: 모두 통과 0, 판정 실패 1, 준비 오류(조합·포트·도구) 2.
 - 실행 이미지 확인(R-6): `docker compose ps --format json`의 각 Component 컨테이너 이미지가 `<name>:<revision>`이다.
 - 예외나 Ctrl-C에도 13단계를 실행하고, 그때까지의 검사로 결과 파일을 쓴다(`result: "fail"`, `aborted: <이유>`).

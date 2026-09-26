@@ -1,19 +1,24 @@
 task: INT-6A
-phase: plan
+phase: execute
 base_commit: 11ca4c35514d43248f056c808106e8a18cfea32a
 started_at: '2026-09-26T21:15:14Z'
 steps:
 - do: 'perf.py P-1: latency_report JSON + 관찰기 PR 수 + (full) 구간 E PR 수(구간 E 경계 LS)
     판정, metrics.P-1'
   check: A2 (test_p1_*)
-  done: false
+  done: true
+  note: P-1~P-4가 한 모듈(perf.py)이라 step 1~3을 한 commit으로 했다. test_perf.py와 PdM metrics.json
+    fixture(81f9569 사본)도 함께
 - do: 'perf.py P-2: models/v1/report/metrics.json 읽기, binary.f1 ≥ 0.80·positive·model_version
     대조, fixture'
   check: A2 (test_p2_metrics_file)
-  done: false
+  done: true
+  note: step 1과 같은 commit
 - do: perf.py P-3 스냅숏 폴러(0.2초, 이전 요청 뒤, 시계·HTTP 주입)와 반영 조건·D·r_max·10초 미반영, P-4 nearest-rank
   check: A2 (test_p3_*, test_p4_percentiles)
-  done: false
+  done: true
+  note: step 1과 같은 commit. 폴러 종료 시점과 t_seen(t_rx 이후 응답) 해석을 D-29로 기록하고 03-harness
+    4절에 한 줄. D·r_max 경계는 1 µs 단위로 비교(부동소수 뺄셈 오차)
 - do: report.py 결과 파일(03 7절, integration_dirty, result 규칙), 요약, VALIDATION 절 렌더링(02
     5절, D-28 P-4 줄, 자리표시 둘)
   check: A2 (test_result_pass_rule, test_validation_section)

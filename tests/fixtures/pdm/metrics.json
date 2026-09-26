@@ -1,0 +1,216 @@
+{
+ "model_version": "v1",
+ "test_dataset": {
+  "seed": 20260929,
+  "manifest_sha256": "23449ae2ac8835f8c91f6a817da23041ad148dbb42e9a589903ba56fed1c8e68",
+  "windows": 2629
+ },
+ "scope": "같은 Simulator 설정(commit ee5654d…)·1,800 RPM의 다른 seed",
+ "binary": {
+  "positive": "fault_level >= 5",
+  "predicted_positive": "state in (WARNING, CRITICAL)",
+  "tp": 1434,
+  "fp": 0,
+  "fn": 0,
+  "tn": 1195,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "four_class": {
+  "labels": [
+   "NORMAL",
+   "CAUTION",
+   "WARNING",
+   "CRITICAL"
+  ],
+  "confusion": [
+   [
+    717,
+    0,
+    0,
+    0
+   ],
+   [
+    0,
+    478,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    478,
+    0
+   ],
+   [
+    0,
+    0,
+    0,
+    956
+   ]
+  ],
+  "macro_f1": 1.0
+ },
+ "per_level": [
+  {
+   "fault_level": 0,
+   "windows": 239,
+   "hi_min": 99,
+   "hi_median": 99.0,
+   "hi_max": 100,
+   "states": {
+    "NORMAL": 239,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 1,
+   "windows": 239,
+   "hi_min": 94,
+   "hi_median": 94.0,
+   "hi_max": 95,
+   "states": {
+    "NORMAL": 239,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 2,
+   "windows": 239,
+   "hi_min": 87,
+   "hi_median": 87.0,
+   "hi_max": 87,
+   "states": {
+    "NORMAL": 239,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 3,
+   "windows": 239,
+   "hi_min": 78,
+   "hi_median": 79.0,
+   "hi_max": 79,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 239,
+    "WARNING": 0,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 4,
+   "windows": 239,
+   "hi_min": 69,
+   "hi_median": 69.0,
+   "hi_max": 70,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 239,
+    "WARNING": 0,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 5,
+   "windows": 239,
+   "hi_min": 58,
+   "hi_median": 59.0,
+   "hi_max": 59,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 0,
+    "WARNING": 239,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 6,
+   "windows": 239,
+   "hi_min": 47,
+   "hi_median": 48.0,
+   "hi_max": 49,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 0,
+    "WARNING": 239,
+    "CRITICAL": 0
+   }
+  },
+  {
+   "fault_level": 7,
+   "windows": 239,
+   "hi_min": 35,
+   "hi_median": 37.0,
+   "hi_max": 37,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 239
+   }
+  },
+  {
+   "fault_level": 8,
+   "windows": 239,
+   "hi_min": 23,
+   "hi_median": 25.0,
+   "hi_max": 26,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 239
+   }
+  },
+  {
+   "fault_level": 9,
+   "windows": 239,
+   "hi_min": 11,
+   "hi_median": 12.0,
+   "hi_max": 14,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 239
+   }
+  },
+  {
+   "fault_level": 10,
+   "windows": 239,
+   "hi_min": 0,
+   "hi_median": 0.0,
+   "hi_max": 1,
+   "states": {
+    "NORMAL": 0,
+    "CAUTION": 0,
+    "WARNING": 0,
+    "CRITICAL": 239
+   }
+  }
+ ],
+ "ablation": {
+  "cc_only": {
+   "binary_f1": 1.0,
+   "macro_f1": 1.0
+  },
+  "ae_only": {
+   "binary_f1": 0.9996512033484478,
+   "macro_f1": 0.9994769868754343
+  }
+ },
+ "core_time_ms": {
+  "mean": 1.3863468725751236,
+  "p95": 1.929358199999999,
+  "max": 24.670125,
+  "note": "infer() 한 번, 이 맥에서 측정. 과제 판정 값이 아님"
+ }
+}
