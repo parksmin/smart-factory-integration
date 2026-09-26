@@ -279,3 +279,95 @@ def test_prep_errors_start_nothing(tmp_path):
     runner, _, _ = make_runner(tmp_path, clock, ops=ops)
     runner.composition_path = tmp_path / "bad.json"
     assert runner.execute() == run.EXIT_PREP and ops.calls == []
+
+
+class Done:
+    """동기 spawn: 호출 즉시 fn을 실행한다(가짜 시계를 움직이지 않는다)."""
+
+    def __init__(self, fn):
+        self.error = None
+        self.result = fn()
+
+    def join(self, timeout):
+        pass
+
+    def alive(self):
+        return False
+
+
+class Hung(Done):
+    def __init__(self, fn):
+        self.error = None
+        self.result = None
+
+    def join(self, timeout):
+        self.waited = timeout
+
+    def alive(self):
+        return True
+
+
+def ls_msg(seq, t, level):
+    return Msg(seq, t, 0.0, "factory/line/status", 1, True, b"",
+               {"online": True, "conveyor": "RUNNING", "fault_level": level, "sensor_id": "motor01",
+                "timestamp": "2026-09-27T00:00:00.000Z", "last_command": None}, None)
+
+
+def phase_e_runner(tmp_path, clock, render_s=300.0, spawn=Done):
+    from sf_integration.probes import FakeRendererResult
+
+    t_e0 = clock.t
+    renders = []
+
+    class Probe(FakeProbe):
+        def fake_renderer(self, count, timeout):
+            renders.append((clock.t, count, timeout))
+            ids = ["P-%08d" % i for i in range(1, count + 1)]
+            return FakeRendererResult(0, ids, "", clock.t, clock.t + render_s)
+
+    msgs = [ls_msg(1, t_e0 + 100.2, 3), ls_msg(2, t_e0 + 200.2, 6)]
+    runner, obs, _ = make_runner(tmp_path, clock, msgs=msgs, probe=Probe())
+    runner.mode = "full"
+    runner.spawn = spawn
+    runner.obs = obs
+    faults = []
+    orig = runner.http.fault
+
+    def fault(level):
+        faults.append((clock.t - t_e0, level))
+        return orig(level)
+    runner.http.fault = fault
+    return runner, t_e0, renders, faults
+
+
+def test_full_mode_schedule(tmp_path):
+    clock = Clock()
+    runner, t_e0, renders, faults = phase_e_runner(tmp_path, clock)
+    assert [n for n, _ in runner.phase_plan()] == ["A", "B", "C", "D", "E"]
+    runner.phase_e()
+    by_id = {c.id: c for c in runner.chain.checks}
+    # fake renderer는 t_E0에 150개·330초, Fault Level은 +100초에 3, +200초에 6
+    assert renders == [(t_e0, 150, 330.0)]
+    assert faults == [(100.0, 3), (200.0, 6)]
+    assert all(by_id[i].passed for i in ("EE.1", "EE.2", "EE.3", "EE.4")), [by_id[i].detail for i in by_id]
+    # 측정 구간 300초 끝의 경계 LS를 받을 때까지 열고, 332초 안에 닫는다
+    start, end = runner.phase_e_span
+    assert start == t_e0 and t_e0 + 300 < end <= t_e0 + 332
+    assert runner.t_e0 == t_e0 and runner.phases[-1]["name"] == "E" and runner.phases[-1]["fault_levels"] == [0, 3, 6]
+
+    # 흐름이 330초를 넘으면 EE.3 실패, EE.4는 실행 안 됨
+    clock = Clock()
+    (tmp_path / "late").mkdir()
+    runner, t_e0, _, _ = phase_e_runner(tmp_path / "late", clock, render_s=331.0)
+    runner.phase_e()
+    by_id = {c.id: c for c in runner.chain.checks}
+    assert not by_id["EE.3"].passed and by_id["EE.4"].measured == {"not_run": True}
+
+    # fake renderer가 끝나지 않으면 t_E0 + 332초까지만 기다리고 닫는다
+    clock = Clock()
+    (tmp_path / "hung").mkdir()
+    runner, t_e0, _, _ = phase_e_runner(tmp_path / "hung", clock, spawn=Hung)
+    runner.phase_e()
+    by_id = {c.id: c for c in runner.chain.checks}
+    assert not by_id["EE.3"].passed and "332" in by_id["EE.3"].detail
+    assert runner.phase_e_span[1] <= t_e0 + 332
