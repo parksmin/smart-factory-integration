@@ -1,16 +1,16 @@
 task: BOOT-1
-phase: plan
+phase: execute
 base_commit: 9393ae60c5ad3dbe3202eea7339746ae089fce2a
 started_at: '2026-09-26T19:12:31Z'
 steps:
 - do: docs/spec(00·01·02·03·06·AGREEMENTS)을 근거로 docs/COMPONENT.md의 미정 슬롯(목적, 경계, 용어,
     구조, 외부 의존, 실행·검증 환경)을 채운다
   check: A1
-  done: false
+  done: true
 - do: python3 agent/core/tools/validate.py를 실제로 실행해 통과를 확인하고 agent/config.yaml verify에
     agent-files로 넣는다 (spec 06 4절 기존 항목)
   check: A2
-  done: false
+  done: true
 attempts: {}
 evidence: {}
-next_action: phase execute로 넘어가 step 1부터 실행한다
+next_action: agent.py verify를 실행한다
