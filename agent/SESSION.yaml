@@ -17,11 +17,14 @@ steps:
 - do: 조율 agent 허가 후 make e2e(A1), A2, A4, agent.py verify. P-1·P-3 기준 초과 시 원인 기록 후
     멈춤
   check: A1, A2, A4
-  done: false
+  done: true
+  note: 허가 22:29Z. 1차 make e2e pass(53/53, 6분 55초, run 20260926T223004Z). A2·A4 pass
 - do: P-1 최댓값·개수, P-2 F1, P-3 최댓값·r_max, P-4, docker stats, 실행 시간 기록(PR 본문)
   check: 결과 파일
-  done: false
+  done: true
+  note: P-1 max 34.8 ms(790개, 구간 E 601/601), P-2 F1 1.0, P-3 max D 3.927초(r_max 0.369초,
+    이벤트 4954, 스냅숏 1791), P-4 PdM 통합 8.0/13.6/43.8 ms, Vision 2.1/7.7/41.7 ms, Interlock
+    4.1·42.7 ms. 구간 E 301.6초, EE.3 298.2초
 attempts: {}
 evidence: {}
-next_action: 'step 3: 조율 agent 허가 후 make candidate && make e2e → A2 → A4 → agent.py
-  verify'
+next_action: agent.py verify → finish → PR
