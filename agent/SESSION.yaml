@@ -15,7 +15,9 @@ steps:
     뒤 agent/config.yaml verify에 {name: e2e, run: "make e2e-functional"} 추가, validate.py
     --remote'
   check: A1, validate.py --remote
-  done: false
+  done: true
+  note: '사전 허가(조율 agent)로 make e2e-functional 직접 실행: run 20260926T230007Z pass 49/49,
+    1분 53초. 스택 종료 확인'
 attempts: {}
 evidence: {}
-next_action: 'step 3: make e2e-functional 실행 뒤 config.yaml verify e2e 추가'
+next_action: agent.py verify (verify e2e가 스택을 띄운다, 사전 허가됨)
