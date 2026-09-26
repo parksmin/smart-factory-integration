@@ -1,2 +1,117 @@
 # Issue ID를 issues의 키로 사용한다. 색인 순서대로 기록하며 항목이 없으면 unreviewed다.
-issues: {}
+issues:
+  ISSUE-a47146af-bbf3-4aa3-bfed-5cdcc64a16b5:
+    status: no_impact
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      vision-inspection의 범위 축소 제안(I-1)이다. integration에 대한 영향 추정(2절·19.1절의 Vision mAP 수집과 통합 환경
+      Vision FPS 측정 대상이 사라짐)은 맞다. 실제 계약 반영은 뒤의 ISSUE-c8fad59b(pass-through, Vision Result 확정)이고
+      integration의 대응(Vision FPS·mAP 제외, Vision Result 검사, Image Storage 읽기 전용)은 그 항목에 기록한다.
+      승인 책임자 지정은 ISSUE-95d74411로, Simulator 학습 데이터셋 미생성은 ISSUE-9f81b8ac로 해결되었다. 이 Issue 자체로 추가할 변경은 없다.
+    evidence:
+      - "ISSUE-a47146af observation [다른 Component에 주는 영향] integration 항목: Vision mAP·FPS 측정 대상 소멸 → ISSUE-c8fad59b compatibility integration 항목에서 확정"
+      - "docs/COMPONENT.md 경계: Vision FPS·mAP 측정(현재 범위 제외), VALIDATION.md 20260926T224823Z 제외 범위 줄"
+  ISSUE-63f6789a-a26b-42a4-8b3c-3dcfeaa07e1f:
+    status: no_impact
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      vision-inspection의 명확화 질문(I-4)이다. integration에 확인을 요청한 Q-12(공통 실행 방식, 공유 볼륨 마운트 경로)는
+      ISSUE-9f81b8ac·fde005ee(Docker Compose + named volume, 마운트 경로는 integration)로 답이 정해졌고, integration의
+      compose.yaml이 그대로 정의한다(모든 서비스 IMAGE_ROOT=/data, named volume image-storage, 쓰기는 factory-simulator만).
+      Q-7(QoS·retain)은 여덟 Interface가 모두 확정되어 K-13으로 검사한다. 나머지 질문은 integration이 정할 대상이 아니다.
+      이 Issue 자체로 추가할 변경은 없다.
+    evidence:
+      - "compose.yaml: image-storage named volume, factory-simulator image-storage:/data, vision-inspection·factory-operations image-storage:/data:ro; docs/spec/01-stack.md 1·2절"
+      - "make static S-3 pass(main cd84497), tests/test_static.py::test_runtime_definition_violations_fail"
+  ISSUE-95d74411-a2aa-4520-85ec-b2a90d9b74df:
+    status: no_impact
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      계약 변경 승인 책임자를 @dltndn으로 지정(ARCHITECTURE 19절, Shared CODEOWNERS)한 거버넌스 변경이다.
+      Interface·Payload·ID·시간 규칙과 agent-core가 바뀌지 않아 검증 도구·조합 변경이 필요 없다. 채택한 contract_ref cb6dc3c에 포함되어 있다.
+    evidence:
+      - "ISSUE-95d74411 compatibility: 기존 Component 구현에 영향 없음"
+      - "SHARED_CONFIG.json contract_ref cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8 (INT-1, agent/tasks/INT-1.yaml status done), .github/CODEOWNERS * @dltndn"
+  ISSUE-9f81b8ac-d26e-422b-aaed-02adad6ff320:
+    status: applied
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      compatibility의 integration 항목을 구현·검증했다. Image Storage는 named volume(bind mount 금지)이고 쓰기는 factory-simulator만,
+      나머지는 읽기 전용이다. 초기화는 compose 프로젝트 down -v로 볼륨과 DB를 함께 지운다. Ground Truth 필드 목록(INTERFACES
+      Ground Truth 표)으로 모든 Payload 최상위 키를 검사한다(K-08). 확정된 Sensor Vibration·Product Created·Line Status·Conveyor
+      Control 네 Interface의 필드·timestamp·ID·QoS·retain과 Image Reference·Ground Truth 기록 완료를 K-01~K-13으로 검사하고,
+      고정 조합 E2E(7.1~7.3)로 확인했다.
+    evidence:
+      - "validation/20260926T224823Z.json(COMPOSITION.json 조합, INT-7): mode full, result pass, 53/53, K-01~K-13 pass, E1.1~E3.13 pass"
+      - "main cd84497에서 make test 109 passed, make static S-1~S-5 pass (2026-09-27)"
+      - "tests/test_contract.py::test_shared_examples_pass, test_ground_truth_fields, test_image_and_ground_truth_records, test_qos_and_retained; tests/test_static.py::test_runtime_definition_violations_fail(K-12·S-3 named volume, 쓰기 마운트)"
+      - "src/sf_integration/stack.py down -v(프로젝트 볼륨 포함), docs/spec/01-stack.md 6·7절"
+  ISSUE-fde005ee-49bf-4e44-a67d-07994e3c7410:
+    status: applied
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      [integration] 절 7항목을 구현 결과로 확인했다. 1(compose): eclipse-mosquitto:2.1.2-alpine 익명 1883, factory-simulator 루트 Dockerfile
+      빌드, MQTT_URL·IMAGE_ROOT=/data, 127.0.0.1:8000. Mosquitto는 이미지 내장 /mosquitto-no-auth.conf 대신 같은 효과(listener 1883,
+      allow_anonymous true)의 docker/mosquitto.conf를 마운트한다(D-11, 동작 차이 없음). 2(named volume, 쓰기 권한): factory-simulator만 쓰기이고
+      vision-inspection은 ISSUE-c8fad59b에 따라 gradcam을 쓰지 않아 읽기 전용이다. 3(healthz): up --wait로 이미지 HEALTHCHECK를 기다린다.
+      4(볼륨과 DB 함께 초기화): down -v. 5(fake_renderer, PUT /api/fault-level): 구간 B·E 자극으로 쓴다(E2.1~E2.3, EE.1~EE.3).
+      6(Ground Truth 부재, PdM 100 ms를 A-14 구간으로): K-08과 P-1(PdM latency_report). 7(smoke 절차)은 참고로 읽었다.
+    evidence:
+      - "validation/20260926T224823Z.json: E2.1~E2.3 pass(fake renderer 20개), EE.1~EE.3 pass, K-08 pass, P-1 max 50.494 ms(789개, 100 ms 이하)"
+      - "compose.yaml mosquitto eclipse-mosquitto:2.1.2-alpine, docker/mosquitto.conf(listener 1883, allow_anonymous true), factory-simulator ports 127.0.0.1:${FSIM_HOST_PORT:-8000}:8000"
+      - "tests/test_probes.py::test_fake_renderer_args, test_http_stimulus_requests; tests/test_perf.py::test_p1_latency_judgement; tests/test_stack.py::test_build_command"
+      - "main cd84497에서 make test 109 passed, make static S-1~S-5 pass (2026-09-27)"
+  ISSUE-c8fad59b-796c-42aa-b969-be0be65eae43:
+    status: applied
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      compatibility·transition의 integration 항목을 구현·검증했다. Vision FPS 측정과 mAP 수집은 하지 않는다(범위 제외, VALIDATION 제외 범위).
+      Ground Truth 검사(K-08)에서 Vision Result의 defect·defect_type(pass-through)과 자신의 bbox만 허용하고 나머지 Ground Truth 필드는
+      실패로 본다. Vision Result 필드·null(confidence, bbox, gradcam_path)·judgement_source를 K-03·K-06으로, timestamp 보존을 K-07로,
+      Ground Truth 줄과 defect·defect_type 일치를 E2.5로 검사한다. vision-inspection은 Image Storage를 읽기 전용으로 마운트한다(S-3·K-12).
+    evidence:
+      - "validation/20260926T224823Z.json: E2.4 pass(모든 Product Created에 Vision Result 2초 안), E2.5 pass(20 match ground truth), E2.6 pass(confidence·bbox null), K-03·K-06·K-07·K-08 pass"
+      - "docs/spec/04-contract.md 6절 Vision Result 예외 표, compose.yaml vision-inspection image-storage:/data:ro"
+      - "tests/test_contract.py::test_ground_truth_fields, test_vision_timestamp_mismatch_fails, test_shared_examples_pass; tests/test_scenarios.py::test_e2_vision_deadline(E2.5 pass-through 포함)"
+      - "main cd84497에서 make test 109 passed, make static S-1~S-5 pass (2026-09-27)"
+  ISSUE-2aa576c7-76db-47ce-b007-7faf79ec91dd:
+    status: applied
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      compatibility의 integration 항목을 구현·검증했다. PdM Result·PdM Spectrum을 Interface 준수 검사(필수 필드·타입, timestamp 정규식,
+      state와 health_index 구간 일치, window_start < timestamp, Spectrum 배열 길이·유한성)와 Ground Truth 필드 부재 검사(K-08)에 넣었고,
+      PdM Result와 센서 chunk의 대응을 K-07로 본다. 통합 환경 PdM Inference 측정(P-1)의 기준 메시지는 PdM Result다(PdM latency_report).
+      E2E에서 CRITICAL 판정(E3.2)과 정지 중 PdM Result·Spectrum 미발행(E3.6)을 확인했다.
+    evidence:
+      - "validation/20260926T224823Z.json: K-03·K-06·K-07·K-08·K-13 pass, E3.2·E3.6 pass, P-1 max 50.494 ms(789개)"
+      - "tests/test_contract.py::test_pdm_state_boundaries, test_pdm_result_chunk_correspondence, test_summarized_arrays_judged_like_raw; tests/test_scenarios.py::test_e3_no_publish_while_stopped; tests/test_perf.py::test_p1_latency_judgement"
+      - "main cd84497에서 make test 109 passed, make static S-1~S-5 pass (2026-09-27)"
+  ISSUE-88d9231d-a0a1-4923-9181-f80bc2ff0dac:
+    status: applied
+    source_revision: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    component_revision: cd84497280326e714480393745a4f7e57a6ee7b8
+    contract_ref: cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8
+    reason: >-
+      compatibility의 integration 항목을 구현·검증했다. Alarm Event를 관찰해 Interface 준수 검사(K-03 필수 필드·타입과 severity·previous_state 값, K-05 alarm_id
+      소문자 UUID4, K-04 timestamp 정규식)와 Ground Truth 부재 검사(K-08, 문자열 severity는 Equipment State로 허용, 숫자면 실패)에
+      넣었다. E2E 7.3에서 CRITICAL PdM Result 뒤 Alarm Event(E3.3)와 alarm_id로 DB Alarm History 한 행(E3.7)을, 구간 B에서 WARNING Alarm과
+      DB 행(E2.7·E2.8)을 확인한다. Alarm Event와 Interlock STOP의 수신 순서로 판정하지 않는다.
+    evidence:
+      - "validation/20260926T224823Z.json: E2.7·E2.8 pass(alarm row WARNING), E3.3 pass(CRITICAL Alarm), E3.7 pass(control STOP과 alarm CRITICAL 기록), K-03·K-04·K-05·K-08 pass"
+      - "docs/spec/04-contract.md 6절 Alarm Event severity 예외, docs/spec/05-scenarios.md E3.3(순서 비의존)"
+      - "tests/test_scenarios.py::test_e2_warning_alarm_previous_state, test_e3_interlock_deadlines, test_e2_db_rows; tests/test_contract.py::test_ground_truth_fields"
+      - "main cd84497에서 make test 109 passed, make static S-1~S-5 pass (2026-09-27)"
