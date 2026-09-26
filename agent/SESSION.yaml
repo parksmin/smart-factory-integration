@@ -20,10 +20,14 @@ steps:
   note: step 1과 같은 commit
 - do: scenarios.py 단계 연쇄(D-26 실행 안 됨 표시)와 구간 A(E1.1~E1.5)·B(E2.1~E2.8) 판정
   check: A2 (test_e1_*, test_e2_*)
-  done: false
+  done: true
+  note: 구간 A~D·EE.4 판정을 한 모듈에 함께 썼다. test_scenarios.py도 함께
 - do: scenarios.py 구간 C·D(E3.1~E3.13)와 EE.4 판정
   check: A2 (test_e3_*, test_ee4_no_critical)
-  done: false
+  done: true
+  note: step 4와 같은 commit. E3.11(window_start ≥ LSr.ts − 100 ms)과 E3.12([LSs.ts, LSr.ts
+    − 100 ms])는 정확히 −100 ms에서 겹친다. spec 문구대로 구현(그 PR은 E3.11 통과, E3.12 실패)하고 PR 본문에
+    적는다
 - do: tests/test_scenarios.py(합성 타임라인), tests/test_probes.py(주입 실행 함수), make test,
     A3 명령
   check: A1, A2, A3
