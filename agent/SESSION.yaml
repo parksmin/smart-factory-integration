@@ -1,8 +1,33 @@
-task: null
-phase: null
-base_commit: null
-started_at: null
-steps: []
+task: INT-4
+phase: plan
+base_commit: 09b5801e93f4844276889acb371c115e5112bed8
+started_at: '2026-09-26T20:53:48Z'
+steps:
+- do: Shared cb6dc3c INTERFACES·CONVENTIONS를 90-shared 1절로 읽고 spec 04 1~6절과 대조(뜻 차이 없음,
+    표현 차이는 PR 본문)
+  check: 대조 메모(PR 본문)
+  done: true
+  note: Conveyor Control timestamp는 Shared가 CONVENTIONS 형식을 "권장"하고 spec 04 K-04가 생산자 표준으로
+    검사한다(spec이 명시한 선택). 그 밖에 뜻 차이 없음
+- do: tests/conftest.py 생성 함수(seed 고정 배열)와 tests/fixtures/shared/ 예시 여덟 개, reject/ 거부 예시
+  check: A3
+  done: false
+- do: contract.py Topic 표와 메시지 단위 검사 K-01~K-06(값 관계)·K-08·K-09, check_sensor 요약
+  check: A2 (test_contract 메시지 단위)
+  done: false
+- do: contract.py 메시지 사이 검사 K-05(중복 합치기·순서)·K-07·K-11·K-13, K-10(조회 결과 인자), K-12(S-3 재사용)
+  check: A2 (test_contract 나머지)
+  done: false
+- do: jpeg.py와 tests/test_jpeg.py
+  check: A2 (test_jpeg)
+  done: false
+- do: observer.py(Msg 기록, 배열 요약, lock, wait_for, on_disconnect R-7, client id, QoS 1 구독)와
+    tests/test_observer.py
+  check: A2 (test_observer), A4
+  done: false
+- do: make test, A4 명령
+  check: A1, A4
+  done: false
 attempts: {}
 evidence: {}
-next_action: null
+next_action: phase execute 후 step 2
