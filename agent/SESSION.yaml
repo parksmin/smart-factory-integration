@@ -13,10 +13,13 @@ steps:
 - do: contract.py CONTRACT_REF, static.py S-1~S-4(docker 호출 주입, S-2 임시 env, S-3 config
     JSON 조건)
   check: A2 (test_static 앞 두 개)
-  done: false
+  done: true
+  note: S-1~S-5를 static.py에 한 번에 썼다(S-5 포함)
 - do: static.py S-5와 판정 파일 목록 상수, tests/test_static.py
   check: A2 (test_validation_record_checks)
-  done: false
+  done: true
+  note: 판정 파일 목록은 static.JUDGED_PATHS 상수(record가 재사용). 작업 트리 변경은 git status --porcelain(추적
+    안 된 새 파일 포함)으로 본다. 자리표시는 첫 절의 <…> 패턴
 - do: __main__ check-static, Makefile static
   check: A1
   done: false
@@ -28,4 +31,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 3: contract.py CONTRACT_REF, static.py S-1~S-4'
+next_action: 'step 5: __main__ check-static, Makefile static'
