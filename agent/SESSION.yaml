@@ -1,12 +1,12 @@
 task: INT-3A
-phase: plan
+phase: execute
 base_commit: b7158182fbc34521bd29b3bdbff15bac1a5b4594
 started_at: '2026-09-26T20:48:30Z'
 steps:
 - do: compose.yaml(spec 01 2절 전문), docker/mosquitto.conf(3절), .env.example(DB 계정 변수
     셋, 포트 변수는 도구가 준다는 설명)
   check: A3, A4, A5
-  done: false
+  done: true
 - do: stack.py compose 명령 생성기(spec 01 6절 형식, .env 있을 때만, 포트는 프로세스 환경)와 포트 확인. tests/test_stack.py
   check: A2 (test_stack)
   done: false
@@ -28,4 +28,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: phase execute 후 step 1
+next_action: 'step 2: stack.py compose 명령 생성기와 포트 확인'
