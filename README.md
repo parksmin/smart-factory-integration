@@ -1,83 +1,58 @@
 # Integration (`integration`)
 
-Smart Factory System의 Shared Infrastructure 실행 정의와 Component 조합·End-to-End 검증을 맡는 저장소다. 아래는 공통 Component 템플릿 안내다.
+Smart Factory System의 Shared Infrastructure 실행 정의와 Component 조합·End-to-End 검증을 맡는 저장소다. 네 Runtime Component(factory-simulator, predictive-maintenance, vision-inspection, factory-operations)와 Mosquitto·TimescaleDB·Image Storage 볼륨을 루트 `compose.yaml` 하나로 띄우고, 검증을 통과한 조합을 `COMPOSITION.json`에 고정한다. 호스트 Python 검증 도구(`src/sf_integration/`)가 그 조합을 띄워 계약 준수(K-01~K-13), E2E-1~3, 과제 성능(P-1~P-4)을 자동 판정한다.
 
-이 폴더 전체(숨김 폴더 `.github/` 포함)를 새 Component 저장소의 루트에 복사한다. `AGENTS.md`는 기존 지침이 있으면 충돌을 확인하여 병합한다. Integration도 같은 템플릿을 사용한다.
+책임과 경계는 `docs/COMPONENT.md`, 구현 기준은 `docs/spec/`(먼저 `docs/spec/README.md`), 실행 순서는 `docs/plan/`에 있다.
 
-Agent(Codex, Claude Code 등)는 `AGENTS.md`를 먼저 읽고 `agent/PLAN.yaml`의 계획을 task 단위로 실행한다. 매 task를 회고하고, 반복되는 마찰을 개선 제안으로 바꾼다. 절차는 도메인을 모르며, 도메인은 `docs/COMPONENT.md`, `agent/config.yaml`, PLAN의 milestone, Shared 계약으로만 들어온다.
+## 필요한 것
 
-## 구성
+- Docker Desktop 실행(Docker 28, Compose v2). VM 메모리 약 3.8 GiB로 여섯 컨테이너가 돈다. 부족하면(`OOMKilled`) 사람이 늘린다(`docs/spec/HUMAN.md`).
+- `gh auth login`. 네 Component 저장소가 private이라 `gh auth git-credential`로 clone한다.
+- Python 3.12(`make venv`가 버전을 확인한다), GNU Make. 첫 `make venv`와 첫 이미지 빌드에 인터넷.
+- 호스트에 `mosquitto`·`psql`은 없어도 된다(컨테이너 안의 것을 쓴다).
 
-| 경로 | 내용 | 변경 |
+## 명령
+
+진입점은 `PYTHONPATH=src .venv/bin/python -m sf_integration <명령>`이고, 보통은 아래 `make` 대상을 쓴다(`docs/spec/03-harness.md` 2절). `COMPOSITION` 변수를 주지 않으면 `COMPOSITION.json`을 쓴다.
+
+| 명령 | 하는 일 | 시간(이 맥, 이미지 캐시 있음) |
 |---|---|---|
-| `AGENTS.md`, `CLAUDE.md` | 부트로더: 불변 규칙, 시작 방법, 파일 지도 (80줄 이하) | 사람 |
-| `docs/COMPONENT.md` | 도메인 슬롯 | 사람 리뷰 |
-| `agent/config.yaml` | 공통 검증 명령, 예산, 개선 기준 | 사람 리뷰 |
-| `agent/PLAN.yaml` | milestone과 task. Agent 제안은 `proposed: true` | 사람 리뷰 |
-| `agent/SESSION.yaml` | 진행 중인 task의 단계, steps, 증거 | 도구 |
-| `agent/tasks/<id>.yaml` | task 결과 (done, verifying, blocked, dropped) | 도구 |
-| `agent/retros/<id>-<n>.yaml` | 회고. merge 후 불변 | Agent (자동 승인) |
-| `agent/LESSONS.yaml` | 회고에서 나온 행동 규칙 | Agent (자동 승인) |
-| `agent/core/` | 공통 절차와 도구. Shared `agent-core/`의 `process_ref` 사본 | Shared에서만 |
-| `SHARED_CONFIG.json` | Shared 저장소, `contract_ref`, `process_ref` | 사람 리뷰 |
-| `SHARED_ISSUE_STATUS.yaml` | Shared Issue 처리 기록 | Agent |
+| `make venv` | `.venv`에 `paho-mqtt==2.1.0`, `pytest==9.1.1` 설치 | 첫 번만 |
+| `make test` | 단위 테스트(Docker·네트워크 안 씀) | 수 초 |
+| `make static` | compose 문법, K-12 정적 조건, 조합·계약·기록 일치(S-1~S-5) | 수 초 |
+| `make candidate` | 네 Component `main`의 현재 commit으로 후보 조합 `.work/composition.candidate.json` 작성 | 수 초 |
+| `make fetch`, `make build` | 조합의 revision을 `.work/src/`에 checkout, 이미지 빌드(프로젝트 `sf-e2e`) | 첫 빌드 10분 이상, 이후 수 초 |
+| `make e2e-functional` | 검증 스택(`sf-e2e`, 포트 21883·28000·28080)으로 구간 A~D(E2E-1~3, 계약) 판정 | 약 2분 |
+| `make e2e` | 구간 A~E(성능 300초 포함) 판정. 조합 기록의 근거 | 약 7분 |
+| `make demo-up` | 시연 스택(`smart-factory`, 포트 1883·8000·8080) 기동 후 두 주소 출력 | 약 20초 |
+| `make demo-watch` | Line Status·Alarm·Control 메시지를 터미널에 출력 | - |
+| `make demo-down` | 시연 스택을 볼륨과 함께 내림 | 수 초 |
 
-## 시작하기
+- 검증 실행마다 결과 파일 `.work/runs/<run_id>/result.json`과 컨테이너 로그가 남는다(git 무시). 끝나면 도구가 `sf-e2e` 스택을 내린다.
+- 시연 스택과 검증 스택을 동시에 띄우지 않는다. 컨테이너·볼륨은 compose 프로젝트 이름으로만 정리한다.
+- 선택 설정(DB 계정)은 `.env.example`을 `.env`로 복사해 고친다. 호스트 포트는 도구가 용도별로 준다.
 
-1. `SHARED_CONFIG.json`을 설정한다.
-   - `repository`: Shared 저장소의 `owner/repository` (전체 URL이나 `.git` 없이)
-   - `component`: 이 Component의 고유 이름. Integration이면 `integration`
-   - `contract_ref`: 구현 기준으로 채택한 Shared 계약의 전체 commit SHA. 없으면 null로 두고 계약 의존 작업은 보류한다
-   - `process_ref`: `agent/core`를 가져온 Shared commit. 템플릿 그대로면 null로 두고 첫 Shared 검토에서 채택한다
-2. `.github/CODEOWNERS`의 placeholder를 실제 책임자로 바꾼다.
-3. main 브랜치 보호 규칙: PR 필수, 승인 1개 이상, "Require review from Code Owners", "Dismiss stale pull request approvals when new commits are pushed", 필수 검사 `Validate Component / validate`, 관리자 우회 금지. Settings에서 "Allow GitHub Actions to create and approve pull requests", "Allow auto-merge", "Allow squash merging"을 켠다.
-4. Shared가 비공개라면 Shared 읽기 권한만 가진 fine-grained token을 `SHARED_READ_TOKEN` secret에 등록한다.
-5. Agent에게 작업을 시킨다. 첫 task는 `BOOT-1`(도메인 슬롯 채우기)이다. Agent가 제안한 milestone과 task를 PR 리뷰에서 승인(`proposed` 표시 제거)하면 계획 기반 작업이 시작된다.
+## 시연
 
-GitHub CLI(`gh`), Python 3.10 이상, `pip install -r agent/core/requirements.txt`가 필요하다. 사용자가 `gh auth login`으로 인증한다. 자격증명은 저장소에 넣지 않는다.
+`make demo-up` 뒤 맥북 Chrome 창 두 개를 서로 가리지 않게 나란히 연다: simulator 화면 `http://localhost:8000`, Operations Dashboard `http://localhost:8080`. simulator 화면이 보이는 동안에만 제품이 투입된다. Fault Level 0 → 3 → 6 → 9(Interlock 정지) → 0과 Dashboard `START`로 재가동하는 약 5분 흐름이고, 터미널에는 `make demo-watch`를 띄운다. 시각별 조작과 보여 줄 것은 `docs/spec/00-overview.md` 3절. 끝나면 `make demo-down`.
 
-## 작업 루프
+## 검증 조합과 기록
 
-```text
-agent.py next → start → plan → execute → verify → retro → finish → (개선 제안) → next
-```
+- `COMPOSITION.json`: Shared 계약 commit 하나와 네 Component commit(40자리 SHA)의 묶음. main에는 `make e2e`를 통과한 조합만 있고, 시연(`make demo-up`)과 검증의 기본 입력이다.
+- `validation/<run_id>.json`: 그 조합으로 통과한 `make e2e` 결과 파일 원본(검사별 판정, P-1~P-4 측정값, 환경).
+- `VALIDATION.md`: 결과 파일의 사람용 요약. 최신 절이 위에 있고, 첫 절이 `COMPOSITION.json`과 같은 조합이어야 한다(`make static` S-5).
 
-`python3 agent/core/tools/agent.py <명령>`의 게이트가 절차를 강제한다.
+조합 갱신(Component의 새 main commit 반영, `contract_ref` 변경, 교차 Component 수정 확인)은 `agent/<task-id>` 브랜치 하나에서 한다(`docs/spec/02-composition.md` 4절):
 
-- `verify`: commit하지 않은 변경을 거부하고, 증거를 commit에 묶는다.
-- `finish`: 다음을 모두 만족해야 통과한다.
-  - 모든 검증이 같은 commit에서 통과했다
-  - 검증 이후 코드가 바뀌지 않았다
-  - scope 밖 변경이 없다
-  - 이번 세션의 회고가 있다
+1. `make candidate` 결과를 `COMPOSITION.json`에 쓰고 commit한다(작업 트리가 깨끗해야 기록할 수 있다).
+2. `make e2e`를 실행한다.
+3. 통과하면 `PYTHONPATH=src .venv/bin/python -m sf_integration record .work/runs/<run_id>/result.json`으로 `validation/`과 `VALIDATION.md`를 갱신하고, 절의 자리표시(연관 Shared Issue, 실패 시 복구)를 채운다.
+4. `make static`, `python3 agent/core/tools/validate.py --remote` 뒤 PR. 조합 갱신 PR에는 조합과 기록만 담는다.
 
-## 자기 개선
+실패하면 `COMPOSITION.json`을 main에 올리지 않는다. main의 이전 조합이 복구 기준이다. 다른 Component의 결함은 이 저장소에서 고치지 않고 재현 근거(검사 ID, 조합, `detail`, 로그)를 남긴다.
 
-- 모든 task는 회고(`agent/retros/`)로 끝난다.
-- `agent.py scan`이 개선 후보를 찾는다. 기준은 같은 원인 tag가 최근 회고에 `repeat`회 이상 나오거나 severity high가 1건 있을 때다.
-- 제안은 항상 자동으로 하고, 채택은 다음과 같이 계층별로 나뉜다.
-  - Agent 행동 규칙(`LESSONS.yaml`): CI가 자동 승인한다.
-  - 도메인 문서, 설정, 계획: 사람이 리뷰한다.
-  - 공통 절차(`agent-core`): Shared DOCUMENT_CHANGE를 사람이 승인한다. merge된 Issue가 모든 Component에 전파되고, 각 Component가 `sync-core`로 채택한다.
-- trial lesson은 `review_after`개 회고 뒤에 평가한다. 재발하면 고치거나 삭제하고, 사용되지 않았으면 삭제하고, 효과가 있으면 adopted로 확정한다.
+## Agent 작업
 
-세부 절차는 `agent/core/README.md`와 `agent/core/process/`에 있다.
+Agent(Codex, Claude Code 등)는 `AGENTS.md`를 먼저 읽고 `agent/PLAN.yaml`의 task를 `python3 agent/core/tools/agent.py`(next → start → plan → execute → verify → finish)로 실행한다. 공통 검증 명령은 `agent/config.yaml`의 `verify`(`agent-files`, `unit`, `static`, `e2e` = `make e2e-functional`)이고, 스택을 띄우는 명령의 실행 허가와 PR 형식은 `docs/plan/README.md`에 있다. Shared 계약(`SHARED_CONFIG.json`의 `contract_ref`)과 Issue는 `agent/core/process/90-shared.md` 절차로 원격에서 읽는다.
 
-## 검증
-
-`python3 agent/core/tools/validate.py`가 모든 agent 파일을 검사한다.
-
-- 설정: 필드와 SHA 형식
-- PLAN: 착수 조건, 의존성 순환
-- 상태 파일: SESSION, task 결과, 회고, LESSONS(근거 회고 수, 상한)
-- Shared Issue 기록
-- `COMPOSITION.json`
-
-옵션에 따라 추가로 검사한다.
-
-- `--remote`: Issue 기록 순서와, `agent/core`가 Shared `agent-core`@`process_ref`와 같은지 확인한다.
-- `--base <SHA>`: merge된 회고가 바뀌지 않았는지 확인한다. 조합 파일이 바뀌었으면 `VALIDATION.md`도 함께 바뀌었는지 확인한다.
-
-`.github/workflows/validate-component.yml`이 PR과 main push에서 같은 검사와 도구 테스트를 실행한다. 학습 층만 바꾼 PR은 CI가 승인하고 auto-merge를 켠다.
-
-Shared Snapshot, 원격 Issue 본문 사본, 전체 조회 이력은 commit하지 않는다. `agent/core`는 CI가 원본과의 일치를 검증하는 예외다.
+CI(`.github/workflows/`)는 PR과 main push에서 `Validate Component / validate`(agent 파일 검사)와 `Integration Static / static`(`make test`, `make static`)을 실행한다. 다른 private 저장소를 checkout할 수 없어 조합 기동·E2E는 CI에서 돌리지 않는다.

@@ -53,10 +53,14 @@ commit하지 않는 경로: `.work/`(Component 소스 checkout, `composition.env
 
 ## 실행·검증 환경
 
-원본은 `docs/spec/03-harness.md` 2절(명령과 `Makefile`)과 `docs/spec/06-verification.md`다. 아래는 계획 단계의 요약이고 INT-8이 실제 명령으로 갱신한다.
+원본은 `docs/spec/03-harness.md` 2절(명령과 `Makefile`)과 `docs/spec/06-verification.md`다. 시간은 이 맥(Apple M1, Docker VM 8 CPU·3.8 GiB)에서 이미지 캐시가 있을 때 INT-3B~INT-7이 잰 값이다.
 
-- 검증 도구 진입점: `PYTHONPATH=src .venv/bin/python -m sf_integration <명령>`(`candidate`, `fetch`, `build`, `run`, `record`, `check-static`, `demo-up`, `demo-down`, `demo-watch`).
-- `make venv`, `make test`(단위), `make static`(compose 문법, K-12 정적 조건, 조합·계약·기록 일치), `make candidate`, `make e2e-functional`(구간 A~D, 약 4분), `make e2e`(구간 A~E, 약 9분), `make demo-up`·`make demo-watch`·`make demo-down`(시연 스택). `COMPOSITION` 변수로 후보 조합을 줄 수 있다.
-- 필요한 것: Docker Desktop 실행(VM 메모리 약 3.8 GiB, 부족하면 사람이 늘린다), `gh auth` 로그인, 첫 빌드에 인터넷(`docs/spec/HUMAN.md` H-1). 호스트에 `mosquitto`·`psql`은 없어도 된다(컨테이너 안의 것을 쓴다).
+- 검증 도구 진입점: `PYTHONPATH=src .venv/bin/python -m sf_integration <명령>`(`candidate`, `fetch`, `build`, `run`, `record`, `check-static`, `demo-up`, `demo-down`, `demo-watch`). 보통은 아래 `make` 대상을 쓴다. `COMPOSITION` 변수(기본 `COMPOSITION.json`)로 후보 조합을 줄 수 있다.
+- 단위·정적: `make venv`(첫 번만), `make test`(Docker 안 씀), `make static`(S-1~S-5: 계약 commit 일치, compose 문법, K-12 정적 조건, 조합 형식, 조합과 기록 일치). 수 초. CI `Integration Static / static`이 같은 두 명령을 실행한다.
+- 조합: `make candidate`(네 Component `main`으로 `.work/composition.candidate.json`), `make fetch`(`.work/src/` checkout, 약 6초), `make build`(프로젝트 `sf-e2e`, 첫 빌드 10분 이상, 캐시 있으면 약 2~5초).
+- 검증 실행(프로젝트 `sf-e2e`, 포트 21883·28000·28080, 끝나면 도구가 `down -v`): `make e2e-functional`(구간 A~D, 약 1분 30초~2분), `make e2e`(구간 A~E, 성능 300초 포함, 약 7분). 결과 파일은 `.work/runs/<run_id>/result.json`.
+- 기록: `make e2e` 통과 뒤 `PYTHONPATH=src .venv/bin/python -m sf_integration record .work/runs/<run_id>/result.json` → `validation/<run_id>.json`, `VALIDATION.md` 첫 절(조합 갱신 절차는 `docs/spec/02-composition.md` 4절). 첫 검증 조합은 INT-7의 `20260926T224823Z`다.
+- 시연(프로젝트 `smart-factory`, 포트 1883·8000·8080): `make demo-up`(fetch·build·`up --wait`·`/readyz`, 약 20초) → Chrome 두 창 `http://localhost:8000`·`http://localhost:8080` → `make demo-watch` → `make demo-down`. 흐름은 `docs/spec/00-overview.md` 3절. 시연과 검증 스택을 동시에 띄우지 않는다.
+- 필요한 것: Docker Desktop 실행(VM 메모리 약 3.8 GiB, 여섯 컨테이너 합계 약 340 MB 사용, 부족하면 사람이 늘린다), `gh auth` 로그인, 첫 빌드에 인터넷(`docs/spec/HUMAN.md` H-1). 호스트에 `mosquitto`·`psql`은 없어도 된다(컨테이너 안의 것을 쓴다).
 
-공통 검증 명령은 `agent/config.yaml`의 `verify`에 둔다. 추가 시점과 명령은 `docs/spec/06-verification.md` 4절에 고정되어 있다: `agent-files`(BOOT-1), `unit`(INT-2, `make test`), `static`(INT-3, `make static`), `e2e`(INT-8, `make e2e-functional`).
+공통 검증 명령은 `agent/config.yaml`의 `verify`에 둔다: `agent-files`(BOOT-1), `unit`(INT-2, `make test`), `static`(INT-3A, `make static`), `e2e`(INT-8, `make e2e-functional`). 추가 시점과 명령은 `docs/spec/06-verification.md` 4절에 고정되어 있다. `e2e`는 Docker Desktop과 `COMPOSITION.json`이 필요하고, 스택을 띄우는 실행은 조율 agent의 허가를 받는다(`docs/plan/README.md` 5절). `make e2e`는 공통 verify에 넣지 않고 조합 갱신 task의 acceptance와 `record` 입력으로만 쓴다.

@@ -7,6 +7,7 @@ verify:
   - {name: agent-files, run: "python3 agent/core/tools/validate.py"}
   - {name: unit, run: "make test"}
   - {name: static, run: "make static"}
+  - {name: e2e, run: "make e2e-functional"}
 
 budget:
   verify_attempts: 3            # 같은 검증 항목이 이 횟수만큼 실패하면 멈춘다
