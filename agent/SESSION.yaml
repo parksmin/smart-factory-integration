@@ -1,35 +1,8 @@
-task: INT-3A
-phase: execute
-base_commit: b7158182fbc34521bd29b3bdbff15bac1a5b4594
-started_at: '2026-09-26T20:48:30Z'
-steps:
-- do: compose.yaml(spec 01 2절 전문), docker/mosquitto.conf(3절), .env.example(DB 계정 변수
-    셋, 포트 변수는 도구가 준다는 설명)
-  check: A3, A4, A5
-  done: true
-- do: stack.py compose 명령 생성기(spec 01 6절 형식, .env 있을 때만, 포트는 프로세스 환경)와 포트 확인. tests/test_stack.py
-  check: A2 (test_stack)
-  done: true
-- do: contract.py CONTRACT_REF, static.py S-1~S-4(docker 호출 주입, S-2 임시 env, S-3 config
-    JSON 조건)
-  check: A2 (test_static 앞 두 개)
-  done: true
-  note: S-1~S-5를 static.py에 한 번에 썼다(S-5 포함)
-- do: static.py S-5와 판정 파일 목록 상수, tests/test_static.py
-  check: A2 (test_validation_record_checks)
-  done: true
-  note: 판정 파일 목록은 static.JUDGED_PATHS 상수(record가 재사용). 작업 트리 변경은 git status --porcelain(추적
-    안 된 새 파일 포함)으로 본다. 자리표시는 첫 절의 <…> 패턴
-- do: __main__ check-static, Makefile static
-  check: A1
-  done: true
-- do: .github/workflows/integration-static.yml(spec 06 5절 전문)
-  check: A6
-  done: true
-- do: make static 통과 확인 뒤 agent/config.yaml verify에 static 추가, validate.py --remote
-  check: A7, A1
-  done: true
-  note: make static 통과(S-1~S-3 pass, S-4·S-5 해당 없음) 확인 뒤 추가
+task: null
+phase: null
+base_commit: null
+started_at: null
+steps: []
 attempts: {}
 evidence: {}
-next_action: agent.py verify
+next_action: null
