@@ -1,5 +1,5 @@
 task: INT-5B
-phase: plan
+phase: execute
 base_commit: 2e89cd8a80623bd56d79a4e94770648529fe2030
 started_at: '2026-09-26T22:08:56Z'
 steps:
@@ -7,21 +7,26 @@ steps:
     세 포트 확인(사용 중 포트 출력, 종료 코드 2), finally down -v, 예외·Ctrl-C aborted, 결과 파일. tests/test_run.py(stack·관찰기·HTTP·시계
     주입)'
   check: A5 (test_teardown_always_runs, test_abort_writes_failed_result)
-  done: false
+  done: true
+  note: step 1~5를 한 파일(run.py)·테스트로 함께 작성해 한 commit
 - do: '준비 R-1~R-7: fetch·build, up --wait 180, 관찰기 SUBACK, /readyz 60초, /healthz commit,
     안정 상태 30초, 실행 이미지, 관찰기 끊김, 스냅숏 폴러 시작'
   check: tests/test_run.py 준비 실패 시 구간 미실행
-  done: false
+  done: true
+  note: R-6(실행 이미지)은 up 직후 확인. 관찰기 연결 실패는 R-7 실패로 기록
 - do: '구간 A·B 실행: probes 자극·재조회 + scenarios 판정, Chain으로 실패 뒤 미실행(D-26)'
   check: A5 (test_stops_after_failed_phase)
-  done: false
+  done: true
 - do: 구간 C·D 실행(같은 방식), P-3 폴러를 p3_pending 0까지(D-29)
-  check: tests/test_run.py 합성 타임라인으로 A~D 통과
-  done: false
+  check: 'tests/test_run.py (구간 도중 예외·준비 실패·E1.1 실패 경로). 합성 A~D 전체 통과 테스트는 두지 않음:
+    판정 함수는 INT-5A 테스트, 실행 경로는 실제 스택(A1)으로 확인'
+  done: true
 - do: '수집·결과: retained K-13, K 전체(이미지·ground truth·compose config), P-1~P-4, 로그·이미지·digest·stats·environment,
     요약, __main__ run, Makefile e2e-functional, make test'
   check: A6, make test
-  done: false
+  done: true
+  note: 관찰기 콜백 센서 검사 최대 시간을 metrics.observer에 기록하고 1 ms를 넘으면 warnings. --mode full은
+    구간 E(INT-6B) 전까지 준비 오류(2)
 - do: 조율 agent 허가 후 A1~A4(make e2e-functional, 포트 점유, 잔여 확인). 실패는 detail로 원인 분리
   check: A1, A2, A3, A4
   done: false
@@ -30,4 +35,5 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 1: src/sf_integration/run.py 뼈대와 tests/test_run.py'
+next_action: 'step 6: 조율 agent 허가 후 A1(make candidate && make e2e-functional) → A2
+  → A3 → A4'
