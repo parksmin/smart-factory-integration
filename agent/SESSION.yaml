@@ -1,8 +1,24 @@
-task: null
-phase: null
-base_commit: null
-started_at: null
-steps: []
+task: INT-1
+phase: plan
+base_commit: 0c77afd2a45fb3250b31c6134f0d0cc902bd22c3
+started_at: '2026-09-26T20:40:00Z'
+steps:
+- do: SHARED_CONFIG.json의 contract_ref만 cb6dc3cc6900e9f129b2a06688c5e5e5f75fd0b8로
+    바꾼다
+  check: A1
+  done: false
+- do: 90-shared.md 1절 명령으로 contract_ref의 INTERFACES·CONVENTIONS·ARCHITECTURE를 읽고 spec
+    04-contract.md 1절 표(Topic·생산자·QoS·retain)와 INTERFACES Interface 목록을 대조한다. 다르면
+    멈춘다
+  check: A2
+  done: false
+- do: docs/ARCHITECTURE.md 0절(contract_ref 행과 바로 아래 null 문장)과 docs/COMPONENT.md 외부
+    의존 절의 contract_ref 문장을 채택 사실로 바꾼다
+  check: A3
+  done: false
+- do: validate.py --remote
+  check: A4
+  done: false
 attempts: {}
 evidence: {}
-next_action: null
+next_action: phase execute 후 step 1
