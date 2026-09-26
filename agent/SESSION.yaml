@@ -1,38 +1,8 @@
-task: INT-5A
-phase: execute
-base_commit: 596335d58d72b81379d9e24c607e5f3fd6f52b9e
-started_at: '2026-09-26T21:05:04Z'
-steps:
-- do: probes.py HTTP 자극·조회(PUT fault-level, POST conveyor, GET readyz·healthz·snapshot),
-    주입 opener, 응답 시각 측정
-  check: A2 (test_http_stimulus_requests)
-  done: true
-  note: HTTP·컨테이너 명령·SELECT 상수가 한 모듈(probes.py)이라 step 1~3을 한 commit으로 했다. test_probes.py도
-    함께
-- do: 'probes.py 컨테이너 명령: DB 읽기 전용 조회(PGOPTIONS 한 문자열, json_agg), 볼륨 cat, fake renderer,
-    PdM latency_report 파이프, 재조회 poll_until(DB 5초·볼륨 2초, 0.5초 간격)'
-  check: A2 (test_db_query_read_only_args, test_fake_renderer_args, test_poll_until_deadline)
-  done: true
-  note: step 1과 같은 commit
-- do: SELECT 문 상수(spec 05 3~6절, to_char UTC 문자열)와 SQL 값 정규식 확인
-  check: A2 (test_sql_values_validated)
-  done: true
-  note: step 1과 같은 commit
-- do: scenarios.py 단계 연쇄(D-26 실행 안 됨 표시)와 구간 A(E1.1~E1.5)·B(E2.1~E2.8) 판정
-  check: A2 (test_e1_*, test_e2_*)
-  done: true
-  note: 구간 A~D·EE.4 판정을 한 모듈에 함께 썼다. test_scenarios.py도 함께
-- do: scenarios.py 구간 C·D(E3.1~E3.13)와 EE.4 판정
-  check: A2 (test_e3_*, test_ee4_no_critical)
-  done: true
-  note: step 4와 같은 commit. E3.11(window_start ≥ LSr.ts − 100 ms)과 E3.12([LSs.ts, LSr.ts
-    − 100 ms])는 정확히 −100 ms에서 겹친다. spec 문구대로 구현(그 PR은 E3.11 통과, E3.12 실패)하고 PR 본문에
-    적는다
-- do: tests/test_scenarios.py(합성 타임라인), tests/test_probes.py(주입 실행 함수), make test,
-    A3 명령
-  check: A1, A2, A3
-  done: true
-  note: make test 81 passed
+task: null
+phase: null
+base_commit: null
+started_at: null
+steps: []
 attempts: {}
 evidence: {}
-next_action: agent.py verify
+next_action: null
