@@ -9,7 +9,7 @@ steps:
   done: true
 - do: stack.py compose 명령 생성기(spec 01 6절 형식, .env 있을 때만, 포트는 프로세스 환경)와 포트 확인. tests/test_stack.py
   check: A2 (test_stack)
-  done: false
+  done: true
 - do: contract.py CONTRACT_REF, static.py S-1~S-4(docker 호출 주입, S-2 임시 env, S-3 config
     JSON 조건)
   check: A2 (test_static 앞 두 개)
@@ -28,4 +28,4 @@ steps:
   done: false
 attempts: {}
 evidence: {}
-next_action: 'step 2: stack.py compose 명령 생성기와 포트 확인'
+next_action: 'step 3: contract.py CONTRACT_REF, static.py S-1~S-4'
