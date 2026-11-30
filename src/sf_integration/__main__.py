@@ -7,7 +7,7 @@ import argparse
 import os
 import sys
 
-from sf_integration import composition, probes, report, stack, static
+from sf_integration import composition, demo_scenario, probes, report, stack, static
 from sf_integration import run as run_mod
 
 EXIT_OK = 0
@@ -142,6 +142,20 @@ def cmd_demo_watch(args, run=stack.run_process):
     return EXIT_OK
 
 
+def cmd_demo_scenario(args, api=None):
+    """시연 흐름(00-overview.md 3절)을 Fault Level 조작부터 재가동까지 자동으로 진행한다."""
+    api = api or demo_scenario.Api(args.sim, args.ops)
+    try:
+        demo_scenario.run(api, speed=args.speed, restart=not args.no_restart, warning_hold=args.warning_hold)
+    except KeyboardInterrupt:
+        print("demo-scenario: 중단 (Fault Level 0으로 돌림)", file=sys.stderr)
+        return EXIT_FAIL
+    except (demo_scenario.ScenarioError, OSError) as exc:
+        print("demo-scenario: %s" % exc, file=sys.stderr)
+        return EXIT_FAIL
+    return EXIT_OK
+
+
 def cmd_run(args):
     """검증 실행 (03-harness.md 4절). 종료 코드: 통과 0, 판정 실패 1, 준비 오류 2."""
     return run_mod.Runner(os.getcwd(), args.mode, args.composition, keep=args.keep).execute()
@@ -173,6 +187,13 @@ def build_parser():
     p.set_defaults(func=cmd_demo_down)
     p = sub.add_parser("demo-watch", help="시연 스택의 Line Status·Alarm Event·Conveyor Control을 출력한다")
     p.set_defaults(func=cmd_demo_watch)
+    p = sub.add_parser("demo-scenario", help="Fault Level 0→3→6→9 시연 흐름과 재가동을 자동으로 진행한다")
+    p.add_argument("--sim", default=DEMO_URLS[0], help="simulator 주소")
+    p.add_argument("--ops", default=DEMO_OPS, help="Operations 주소")
+    p.add_argument("--speed", type=float, default=1.0, help="유지 시간을 이 배수만큼 줄인다(리허설용)")
+    p.add_argument("--no-restart", action="store_true", help="정지 뒤 재가동은 Dashboard START로 직접 한다")
+    p.add_argument("--warning-hold", type=float, default=None, help="Fault Level 6 유지 초(기본 80). 불량 검출 장면을 늘릴 때")
+    p.set_defaults(func=cmd_demo_scenario)
     return parser
 
 

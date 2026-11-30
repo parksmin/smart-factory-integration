@@ -2,7 +2,7 @@
 COMPOSITION ?= COMPOSITION.json
 PY = PYTHONPATH=src .venv/bin/python
 
-.PHONY: venv test static candidate fetch build e2e-functional e2e demo-up demo-down demo-watch
+.PHONY: venv test static candidate fetch build e2e-functional e2e demo-up demo-down demo-watch demo-scenario
 
 venv: .venv/.installed
 
@@ -39,3 +39,6 @@ demo-down: venv
 
 demo-watch: venv
 	$(PY) -m sf_integration demo-watch
+
+demo-scenario: venv
+	$(PY) -m sf_integration demo-scenario
