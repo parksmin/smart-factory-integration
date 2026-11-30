@@ -132,12 +132,17 @@ def src_path(root, name):
 def fetch_component(root, name, repository, revision, run=run_process):
     """`.work/src/<name>/`을 revision으로 checkout한다. 실패하면 StackError. 실행한 명령 순서는 5절과 같다."""
     dest = src_path(root, name)
+    url = "https://github.com/%s.git" % repository
     if dest.exists():
+        # 조합의 repository가 바뀌었을 수 있으므로 origin을 맞춘 뒤 fetch한다
+        proc = run(["git", "-C", str(dest), "remote", "set-url", "origin", url])
+        if proc.returncode != 0:
+            raise _fail("git remote set-url %s" % name, proc)
         args = GIT_NET + ["-C", str(dest), "fetch", "--quiet", "origin"]
         what = "git fetch %s" % name
     else:
         dest.parent.mkdir(parents=True, exist_ok=True)
-        args = GIT_NET + ["clone", "--quiet", "https://github.com/%s.git" % repository, str(dest)]
+        args = GIT_NET + ["clone", "--quiet", url, str(dest)]
         what = "git clone %s" % repository
     proc = run(args, timeout=GIT_TIMEOUT_S)
     if proc.returncode != 0:
