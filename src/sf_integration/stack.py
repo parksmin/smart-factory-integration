@@ -51,8 +51,11 @@ def compose_env(ports, base=None):
     return env
 
 
-def port_in_use(port, host="127.0.0.1", timeout=1.0):
-    """host:port에 TCP 연결이 되면 True(사용 중), 연결이 거부되면 False(비어 있음)."""
+def port_in_use(port, host="127.0.0.1", timeout=3.0):
+    """host:port에 TCP 연결이 되면 True(사용 중), 연결이 거부되면 False(비어 있음).
+
+    Windows는 닫힌 포트의 거부를 약 2초 뒤에 돌려주므로(SYN 재시도) timeout은 그보다 길어야 한다.
+    """
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(timeout)
         code = s.connect_ex((host, int(port)))
