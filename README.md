@@ -26,6 +26,7 @@ Smart Factory System의 Shared Infrastructure 실행 정의와 Component 조합�
 | `make e2e` | 구간 A~E(성능 300초 포함) 판정. 조합 기록의 근거 | 약 7분 |
 | `make demo-up` | 시연 스택(`smart-factory`, 포트 1883·8000·8080) 기동 후 두 주소 출력 | 약 20초 |
 | `make demo-watch` | Line Status·Alarm·Control 메시지를 터미널에 출력 | - |
+| `make demo-scenario` | 시연 흐름(Fault Level 0 → 3 → 6 → 9, Interlock 정지, 0과 START로 재가동)을 자동 진행하고 구간마다 안내 출력 | 약 3분 |
 | `make demo-down` | 시연 스택을 볼륨과 함께 내림 | 수 초 |
 
 - 검증 실행마다 결과 파일 `.work/runs/<run_id>/result.json`과 컨테이너 로그가 남는다(git 무시). 끝나면 도구가 `sf-e2e` 스택을 내린다.
@@ -35,6 +36,8 @@ Smart Factory System의 Shared Infrastructure 실행 정의와 Component 조합�
 ## 시연
 
 `make demo-up` 뒤 맥북 Chrome 창 두 개를 서로 가리지 않게 나란히 연다: simulator 화면 `http://localhost:8000`, Operations Dashboard `http://localhost:8080`. simulator 화면이 보이는 동안에만 제품이 투입된다. Fault Level 0 → 3 → 6 → 9(Interlock 정지) → 0과 Dashboard `START`로 재가동하는 약 5분 흐름이고, 터미널에는 `make demo-watch`를 띄운다. 시각별 조작과 보여 줄 것은 `docs/spec/00-overview.md` 3절. 끝나면 `make demo-down`.
+
+Fault Level 조작을 손으로 하지 않으려면 두 화면을 연 뒤 `make demo-scenario`를 실행한다. simulator 화면이 열려 있지 않으면 시작하지 않고, 중단하거나 실패하면 Fault Level을 0으로 돌린다. 다른 포트의 스택은 `--sim`·`--ops`로 주소를 준다. `--warning-hold 150`처럼 Fault Level 6 구간을 늘리면 불량 검출 장면이 많아진다(불량 확률 약 17%).
 
 ## 검증 조합과 기록
 
